@@ -318,7 +318,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
   return (
     <div data-testid="stats-panel" className={`stats-panel ${isCompact ? 'panel-compact' : ''}`}>
       <div className="panel-header">
-        <h2>{!user?.teamId ? `Bienvenue, ${user?.displayName} !` : 'Tableau de bord'}</h2>
+        <h2>{!user?.teamId ? `Bienvenue, ${user?.displayName}\u00a0!` : 'Tableau de bord'}</h2>
         {!isCompact && <BoutonReglesDuJeu />}
       </div>
       <div className="panel-content">
