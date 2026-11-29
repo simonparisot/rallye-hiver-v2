@@ -24,7 +24,28 @@ export interface TeamWithProgress extends Team {
   totalAttempts: number;
   solvedEnigmasCount: number;
   unlockedParcoursCount: number;
+  /** Tournées validées par leur mot de passe de fin (ajouté le 2026-11-29). */
+  completedParcoursCount?: number;
+  /** Indices obtenus sur les intrigues (ajouté le 2026-11-29). */
+  hintsRequestedCount?: number;
+  isBetaTeam?: boolean;
   lastActivityAt?: string;
+}
+
+/** Réponse de POST /admin/teams/{teamId}/reset : lignes effacées par table. */
+export interface TeamResetResult {
+  teamId: string;
+  teamName: string;
+  deleted: {
+    hintRequests: number;
+    passwordAttempts: number;
+    parcoursAttempts: number;
+    parcoursAccess: number;
+    enigmaProgress: number;
+    oieTeamState: number;
+  };
+  countersReset: string[];
+  message: string;
 }
 
 export interface AttemptRecord {

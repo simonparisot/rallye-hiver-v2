@@ -81,6 +81,15 @@ describe('Cloisonnement du back-office', () => {
     expect(reponse.status).toBe(403);
   });
 
+  test('un jeton de participant ne permet pas de réinitialiser une équipe', async () => {
+    // Équipe qui n'existe pas : requireAdmin passe avant la recherche de
+    // l'équipe, le refus est donc un 403 ; et si le cloisonnement cédait, la
+    // route répondrait 404 sans avoir rien effacé.
+    const reponse = await participant.post('/admin/teams/equipe-inexistante-cloisonnement/reset', {});
+
+    expect(reponse.status).toBe(403);
+  });
+
   test('le statut du jeu côté administration est refusé à un participant', async () => {
     const reponse = await participant.get('/admin/game/status');
 

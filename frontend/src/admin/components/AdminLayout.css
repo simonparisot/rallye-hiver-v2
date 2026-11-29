@@ -131,6 +131,17 @@
 
 /* Responsive */
 @media (max-width: 768px) {
+  /* Le menu passe au-dessus du contenu : en ligne, il prenait toute la
+     largeur et écrasait la page à quelques pixels. */
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  .admin-main {
+    min-width: 0;
+    padding: var(--spacing-md);
+  }
+
   .admin-sidebar {
     width: 100%;
     position: relative;

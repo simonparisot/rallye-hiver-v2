@@ -1,174 +1,240 @@
 /* Admin Teams Page - Specific Styles Only */
-/* Common components are now in src/admin/styles/ */
+/* Tableau commun (.admin-table), badges (.admin-badge) et chiffres
+   (.summary-stat) : src/admin/styles/. Même densité que la liste des
+   utilisateurs (AdminUsers). */
 
 .admin-teams {
   padding: var(--spacing-lg) 0;
 }
 
-/* Teams Overview Stats Card */
-.teams-overview-stats {
+/* Recherche, filtre et chiffres, comme la carte de filtres des utilisateurs */
+.teams-filters {
   margin-bottom: var(--spacing-lg);
   padding: var(--spacing-lg);
 }
 
-/* Teams Grid */
-.teams-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-  gap: var(--spacing-lg);
-}
-
-.team-card {
-  padding: var(--spacing-xl);
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.team-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-lg);
-}
-
-.team-card.selected {
-  border-color: var(--color-primary-blue);
-  border-width: var(--border-width-thick);
-}
-
-.team-card-header {
+.teams-filters-row {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: var(--spacing-lg);
-  padding-bottom: var(--spacing-md);
+  gap: var(--spacing-md);
+  padding-bottom: var(--spacing-lg);
   border-bottom: 2px solid var(--color-neutral-gray);
 }
 
-.team-card-header h3 {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  margin: 0;
-  color: var(--color-primary-blue);
+.teams-filters .teams-search {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.125rem;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: #f9fafb;
+  border: 2px solid var(--color-neutral-gray);
 }
 
-.payment-badge {
-  padding: var(--spacing-xs) var(--spacing-md);
-  border-radius: 4px;
+.teams-filters .teams-search:focus {
+  background: var(--color-neutral-white);
+  border-color: var(--color-primary-blue);
+}
+
+.teams-filters .teams-payment-filter {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.teams-filters .summary-stats {
+  margin-top: var(--spacing-lg);
+}
+
+/* Tableau : même gabarit que celui des utilisateurs, en-têtes un peu plus
+   serrés pour loger neuf colonnes ; défile plutôt que déborder. */
+.teams-list {
+  overflow-x: auto;
+}
+
+.admin-table.teams-table th {
   font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
-.payment-badge.paid {
-  background: #d1fae5;
-  color: #065f46;
+.admin-table.teams-table th,
+.admin-table.teams-table td {
+  padding-left: var(--spacing-md);
+  padding-right: var(--spacing-md);
 }
 
-.payment-badge.unpaid {
-  background: #fee2e2;
-  color: #991b1b;
+.teams-toggle {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--color-neutral-gray);
+  border-radius: 4px;
+  background: var(--color-neutral-white);
+  color: var(--color-primary-blue);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.team-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--spacing-md);
-  margin-bottom: var(--spacing-lg);
+.teams-toggle:focus-visible {
+  outline: 2px solid var(--color-primary-blue);
+  outline-offset: 1px;
 }
 
-.team-stat {
+.teams-chef {
+  padding-left: 30px;
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+
+/* Lignes */
+.teams-table .team-row {
+  cursor: pointer;
+}
+
+.teams-table .team-row.is-open {
+  background: #eff6ff;
+}
+
+.teams-name {
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
+  font-weight: 600;
 }
 
-.team-stat .stat-icon {
-  font-size: 1.5rem;
+.teams-table .col-num {
+  text-align: center;
+  white-space: nowrap;
 }
 
-.team-stat .stat-number {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
+.teams-table th.col-num {
+  text-align: center;
+}
+
+.team-muted {
+  color: var(--text-secondary);
+}
+
+.team-count {
+  display: inline-block;
+  min-width: 30px;
+  padding: 4px 8px;
+  background: #eff6ff;
   color: var(--color-primary-blue);
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 0.875rem;
 }
 
-.team-stat .stat-label {
+.teams-table .admin-badge {
+  white-space: nowrap;
+}
+
+.teams-table .col-activite {
+  white-space: nowrap;
+}
+
+.team-row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.team-row-actions .btn {
+  white-space: nowrap;
+  padding: 4px 10px;
+  font-size: 0.7rem;
+  border-width: 2px;
+  border-radius: 6px;
+}
+
+/* Ligne dépliée : confirmation, compte rendu et détail de l'équipe */
+.teams-table .teams-detail-row,
+.teams-table .teams-detail-row:hover {
+  background: #f8fafc;
+}
+
+.teams-table .teams-detail-row > td {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* Dans un tableau qui défile sur mobile, le détail reste à l'écran. */
+.teams-detail-inner {
+  position: sticky;
+  left: var(--spacing-md);
+  max-width: min(100%, calc(100vw - 2 * var(--spacing-lg)));
+}
+
+.teams-detail {
+  display: flex;
+  gap: var(--spacing-lg);
+  flex-wrap: wrap;
+  padding-top: var(--spacing-sm);
+}
+
+.teams-detail-col {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.teams-detail-col--wide {
+  flex: 3 1 320px;
+}
+
+.teams-detail h4 {
+  font-family: var(--font-body);
   font-size: 0.75rem;
+  font-weight: 600;
+  margin: 0 0 var(--spacing-sm);
   color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.3px;
 }
 
-.team-members {
-  margin-top: var(--spacing-lg);
-  padding-top: var(--spacing-lg);
-  border-top: 2px solid var(--color-neutral-gray);
-}
-
-.team-members h4 {
-  font-family: var(--font-body);
-  font-size: 0.875rem;
-  font-weight: 600;
-  margin-bottom: var(--spacing-sm);
-  color: var(--text-secondary);
-  text-transform: uppercase;
-}
-
-.team-members ul {
+.teams-detail-members {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 0 0 var(--spacing-md);
 }
 
-.team-members li {
-  padding: var(--spacing-xs) 0;
-  font-size: 0.875rem;
+.teams-detail-members li {
+  padding: 2px 0;
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
 }
 
-.leader-badge {
-  padding: 2px var(--spacing-xs);
-  background: var(--color-primary-yellow);
-  color: var(--color-neutral-black);
-  font-size: 0.7rem;
-  font-weight: 600;
-  border-radius: 3px;
-  text-transform: uppercase;
+.teams-detail-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.team-progress-details {
-  margin-top: var(--spacing-lg);
-  padding-top: var(--spacing-lg);
-  border-top: 2px solid var(--color-primary-blue);
-}
-
-.team-progress-details h4 {
-  font-family: var(--font-body);
-  font-size: 0.875rem;
-  font-weight: 600;
-  margin-bottom: var(--spacing-md);
-  color: var(--color-primary-blue);
-  text-transform: uppercase;
+.teams-detail-empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-style: italic;
 }
 
 .progress-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px;
 }
 
 .progress-item {
   display: flex;
   align-items: flex-start;
   gap: var(--spacing-sm);
-  padding: var(--spacing-sm);
-  background: var(--color-neutral-gray);
+  padding: 6px var(--spacing-sm);
+  background: var(--color-neutral-white);
+  border: 1px solid var(--color-neutral-gray);
   border-radius: 6px;
 }
 
 .progress-status {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: bold;
   line-height: 1;
 }
@@ -187,8 +253,7 @@
 
 .progress-enigma {
   font-weight: 600;
-  font-size: 0.875rem;
-  margin-bottom: 2px;
+  font-size: 0.8rem;
 }
 
 .progress-attempts {
@@ -196,24 +261,40 @@
   color: var(--text-secondary);
 }
 
-
 /* ---------------------------------------------------------------------------
-   Actions sur une équipe
+   Confirmation des remises à zéro
 
-   En pied de carte, séparées du reste par un filet : ce sont des gestes
-   d'organisation, pas des chiffres à lire. La confirmation s'ouvre sur place
-   et nomme l'équipe, pour qu'on ne réinitialise pas la carte d'à côté.
+   Sur place, dans la ligne dépliée de l'équipe, pour qu'on ne réinitialise pas
+   la ligne d'à côté. La remise à zéro complète, plus lourde, est encadrée de
+   rouge et dit ce qui part et ce qui reste.
    --------------------------------------------------------------------------- */
-.team-card-actions {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-color, #e3ddd0);
+.team-action-confirm {
+  margin: var(--spacing-sm) 0;
+  padding: var(--spacing-md);
+  background: var(--color-neutral-white);
+  border: 1px solid var(--border-color, #e3ddd0);
+  border-radius: 8px;
+}
+
+.team-action-confirm--danger {
+  border: 2px solid var(--danger-color, #C4342B);
 }
 
 .team-action-confirm p {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-size: 13.5px;
   line-height: 1.5;
+}
+
+.team-action-confirm ul {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.team-action-confirm li + li {
+  margin-top: 4px;
 }
 
 .team-action-confirm-buttons {
@@ -223,22 +304,35 @@
 }
 
 .team-action-result {
-  margin: 10px 0 0;
+  margin: var(--spacing-sm) 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--success-color, #27694C);
 }
+
 .team-action-result.echec {
   color: var(--danger-color, #C4342B);
 }
 
-/* Responsive */
+@media (max-width: 1400px) {
+  .teams-table .col-tentatives {
+    display: none;
+  }
+}
+
+/* Responsive : le tableau défile comme celui des utilisateurs
+   (styles/_tables.css) ; on retire les colonnes que le détail redonne. */
 @media (max-width: 768px) {
-  .teams-grid {
-    grid-template-columns: 1fr;
+  .teams-filters-row {
+    flex-direction: column;
   }
 
-  .team-stats-grid {
-    grid-template-columns: 1fr;
+  .teams-filters .teams-payment-filter {
+    width: 100%;
+  }
+
+  .teams-table .col-tentatives,
+  .teams-table .col-activite {
+    display: none;
   }
 }
