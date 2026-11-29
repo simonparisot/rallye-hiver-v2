@@ -1,4 +1,5 @@
 import React from 'react';
+import { edition2027 } from './2027';
 
 /*
  * Les règles du jeu de l'édition 2027, telles que l'orga les a écrites
@@ -11,6 +12,10 @@ import React from 'react';
  * des titres et quelques coquilles évidentes. Le fond ne se touche pas ici :
  * une modification de règle se demande à l'orga.
  *
+ * Un seul écart de fond, décidé par Simon pour coller au site : le document
+ * disait « Le chef de la troupe accepte ou refuse les demandes » ; sur le
+ * site, tout membre peut le faire.
+ *
  * Ce fichier vit dans src/editions/ parce que le texte appartient à
  * l'édition 2027 ; c'est aussi ce qui le soustrait au contrôle du
  * vocabulaire (scripts/verifier-vocabulaire.mjs), dont il emploie forcément
@@ -18,11 +23,11 @@ import React from 'react';
  */
 
 /**
- * Lien d'invitation au serveur Discord du foyer.
- * À COMPLÉTER PAR L'ORGA. Tant qu'il est vide, le texte affiche « ICI » sans
- * lien, comme dans le document ; une fois renseigné, « ICI » mène au serveur.
+ * Lien d'invitation au serveur Discord du foyer, porté par « ICI » comme dans
+ * le document. L'URL vit dans editions/2027.ts (`lienDiscord`), partagée avec
+ * le tableau de bord. Vide, « ICI » s'afficherait sans lien.
  */
-export const LIEN_DISCORD = '';
+export const LIEN_DISCORD = edition2027.lienDiscord ?? '';
 
 /**
  * Date de la seconde épreuve de rapidité.
@@ -66,7 +71,7 @@ const ReglesOrga2027: React.FC = () => (
       <h3>VOTRE TROUPE</h3>
       <p>{fr('Une troupe compte en général de 2 à 7 personnes, sans limite stricte.')}</p>
       <p>
-        {fr('Chacun s’inscrit avec sa propre adresse e-mail, puis crée une troupe ou demande à en rejoindre une. Le chef de la troupe accepte ou refuse les demandes depuis l’onglet « Ma troupe ».')}
+        {fr('Chacun s’inscrit avec sa propre adresse e-mail, puis crée une troupe ou demande à en rejoindre une. Tout membre de la troupe peut accepter ou refuser les demandes depuis l’onglet « Ma troupe ».')}
       </p>
       <p>
         {fr('La participation coûte 29 € par troupe, quel que soit le nombre de membres. Un seul paiement ouvre le jeu à tous les membres pour toute la durée du Rallye.')}

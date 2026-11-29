@@ -56,6 +56,14 @@ export interface Edition {
   enigmeOie?: EnigmeOie;
 
   /**
+   * Invitation au serveur Discord des joueurs, quand l'édition en a un. Le
+   * serveur est organisé autour du thème : le lien ne s'affiche que sous le
+   * thème officiel (règles du jeu, tableau de bord), jamais sous l'habillage
+   * neutre.
+   */
+  lienDiscord?: string;
+
+  /**
    * Habillage neutre, affiché tant que le thème de l'édition doit rester
    * secret — avant le lancement, puis pour une équipe qui ne l'a pas encore
    * débloqué. Il remplace le thème, les textes et le titre du jeu de l'oie ;

@@ -68,6 +68,9 @@ export const edition2027: Edition = {
     route: '/oie',
     titre: "Le jeu de l'oie du théâtre",
   },
+  // Le « foyer » des règles de l'orga : lien hypertexte de didascalies_final.docx.
+  // Seule source de l'URL, lue par les règles du jeu et le tableau de bord.
+  lienDiscord: 'https://discord.gg/RDh7KbBQx',
   // Le thème reste secret jusqu'à ce que l'équipe l'ait débloqué : d'ici là,
   // le site s'affiche sous cet habillage. Voir editions/index.ts.
   habillageNeutre: habillageNeutre2027,
