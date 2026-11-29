@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
-import { accorder, useEdition } from '../../editions';
+import { accorder, editionOfficielle, useEdition, useThemeOfficiel } from '../../editions';
 import { getTeamStats } from '../../services/gameService';
 import { teamAPI, paymentAPI, userAPI } from '../../services/api';
 import PendingRequests from '../user/PendingRequests';
@@ -43,6 +43,37 @@ async function copierTexte(texte: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Les règles du jeu et, sous le thème officiel seulement, l'invitation au
+ * serveur Discord de l'édition : ce serveur est organisé autour du thème
+ * (salons, vocabulaire) et le trahirait sous l'habillage neutre.
+ */
+const ActionsTableau: React.FC = () => {
+  const officiel = useThemeOfficiel();
+  const lienDiscord = officiel ? editionOfficielle.lienDiscord : undefined;
+  return (
+    <div className="tableau-actions">
+      <BoutonReglesDuJeu />
+      {lienDiscord && (
+        <a
+          className="tableau-discord"
+          data-testid="lien-discord"
+          href={lienDiscord}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+          </svg>
+          Rejoindre le foyer sur Discord
+          <span className="visually-hidden"> (nouvel onglet)</span>
+        </a>
+      )}
+    </div>
+  );
+};
 
 const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false }) => {
   const { user, logout, refreshUser } = useAuth();
@@ -272,7 +303,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
       <div data-testid="stats-panel" className="stats-panel">
         <div className="panel-header">
           <h2>Tableau de bord</h2>
-          <BoutonReglesDuJeu />
+          <ActionsTableau />
         </div>
         <div className="panel-content">
           <div className="stats-full">
@@ -319,7 +350,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
     <div data-testid="stats-panel" className={`stats-panel ${isCompact ? 'panel-compact' : ''}`}>
       <div className="panel-header">
         <h2>{!user?.teamId ? `Bienvenue, ${user?.displayName}\u00a0!` : 'Tableau de bord'}</h2>
-        {!isCompact && <BoutonReglesDuJeu />}
+        {!isCompact && <ActionsTableau />}
       </div>
       <div className="panel-content">
         {/* Compact View */}

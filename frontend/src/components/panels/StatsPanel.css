@@ -984,3 +984,36 @@
 .carte-equipe-effectif .unpaid {
   font-size: inherit;
 }
+
+/* --- Sous le titre : les règles du jeu et, sous le thème officiel,
+   l'invitation au serveur Discord. Le bouton des règles garde son allure ;
+   la rangée reprend sa marge pour que les deux s'alignent. --- */
+.tableau-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 10px 0 20px;
+}
+.tableau-actions .regles-ouvrir { margin: 0; }
+
+.tableau-discord {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 16px;
+  box-sizing: border-box;
+  background: var(--theatre-tragedie);
+  color: var(--theatre-scene);
+  border: var(--border-width-medium) var(--border-style) var(--theatre-salle);
+  border-radius: 999px;
+  box-shadow: var(--ombre-affiche);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: var(--font-weight-fort);
+  text-decoration: none;
+}
+.tableau-discord:hover { background: var(--theatre-tragedie-sombre); }
+.tableau-discord:focus-visible { outline: 3px solid var(--theatre-dorure); outline-offset: 2px; }
+.tableau-discord svg { width: 17px; height: 17px; flex: none; }
