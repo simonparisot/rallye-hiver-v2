@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
 import { accorder, useEdition } from '../../editions';
@@ -13,6 +13,37 @@ interface StatsPanelProps {
   hideStats?: boolean; // Hide stats tab when game hasn't started
 }
 
+/**
+ * Copie un texte dans le presse-papiers. L'API asynchrone n'existe que sur une
+ * origine sûre (https, localhost) : ailleurs, ou si le navigateur la refuse,
+ * on retombe sur l'ancienne commande « copy » d'une zone de texte invisible.
+ */
+async function copierTexte(texte: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(texte);
+      return true;
+    }
+  } catch {
+    // On tente le repli ci-dessous.
+  }
+  try {
+    const zone = document.createElement('textarea');
+    zone.value = texte;
+    zone.setAttribute('readonly', '');
+    zone.style.position = 'fixed';
+    zone.style.top = '0';
+    zone.style.opacity = '0';
+    document.body.appendChild(zone);
+    zone.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(zone);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false }) => {
   const { user, logout, refreshUser } = useAuth();
   const v = useEdition().vocabulaire;
@@ -20,6 +51,19 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
   const [teamName, setTeamName] = useState('');
   const [createError, setCreateError] = useState('');
   const [teamSearchQuery, setTeamSearchQuery] = useState('');
+  // Retour du bouton « Copier le lien » : réussite, ou échec (on sélectionne
+  // alors l'adresse pour une copie à la main).
+  const [copie, setCopie] = useState<'ok' | 'echec' | null>(null);
+  const minuterieCopie = useRef<number | undefined>(undefined);
+  const adresseRef = useRef<HTMLElement>(null);
+  useEffect(() => () => window.clearTimeout(minuterieCopie.current), []);
+
+  // L'adresse du site servi : test.rallyehiver.fr aujourd'hui, l'adresse de
+  // l'édition en production. Jamais écrite en dur.
+  const adresseSite = window.location.origin;
+  const partagePossible = typeof navigator.share === 'function'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(pointer: coarse)').matches;
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['team-stats', user?.userId, user?.teamId],
@@ -105,6 +149,123 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
     t.teamName.toLowerCase().includes(teamSearchQuery.toLowerCase())
   ) || [];
 
+  const copierLien = async () => {
+    const ok = await copierTexte(adresseSite);
+    if (!ok && adresseRef.current) {
+      const plage = document.createRange();
+      plage.selectNodeContents(adresseRef.current);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(plage);
+    }
+    setCopie(ok ? 'ok' : 'echec');
+    window.clearTimeout(minuterieCopie.current);
+    minuterieCopie.current = window.setTimeout(() => setCopie(null), 2500);
+  };
+
+  const partagerLien = (nomEquipe: string) => {
+    navigator.share({
+      title: "Rallye d'Hiver",
+      text: `Rejoignez «\u00a0${nomEquipe}\u00a0» au Rallye d'Hiver : inscrivez-vous sur le site, puis demandez à rejoindre ${v.equipe.le}.`,
+      url: adresseSite,
+    }).catch(() => {
+      // Partage annulé : rien à signaler.
+    });
+  };
+
+  /* Une seule carte pour l'équipe : son nom et son effectif, ses membres, les
+     demandes reçues, puis la façon d'en inviter d'autres. Les trois blocs
+     séparés d'avant (titre, encart jaune, liste) se lisaient comme trois
+     sujets distincts, et l'encart ne disait pas comment inviter.
+     Les demandes en attente viennent juste après les membres : ce sont les
+     prochains membres, et c'est là que l'invitation aboutit. */
+  const renderCarteEquipe = (t: any, statut: React.ReactNode) => {
+    const demandes: any[] = isMember && t.pendingRequests ? t.pendingRequests : [];
+    return (
+      <section data-testid="team-card" className="carte-equipe" aria-labelledby="carte-equipe-nom">
+        <header data-testid="team-header" className="carte-equipe-tete">
+          <h3 data-testid="team-name" id="carte-equipe-nom">{t.teamName}</h3>
+          {statut}
+        </header>
+
+        <div data-testid="team-members" className="carte-equipe-bloc">
+          <h4 className="carte-equipe-intertitre">Membres</h4>
+          <ul data-testid="team-members-list" className="members-list">
+            {t.members.map((member: any) => (
+              <li data-testid={`team-member-row-${member.userId}`} key={member.userId}>
+                <span className="carte-equipe-membre">{member.displayName}</span>
+                {member.userId === t.leaderId && (
+                  <span data-testid={`team-leader-badge-${member.userId}`} className="badge">Chef</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {demandes.length > 0 && (
+          <div data-testid="team-pending-requests" className="carte-equipe-bloc carte-equipe-demandes">
+            <h4 className="carte-equipe-intertitre">Demandes en attente ({demandes.length})</h4>
+            <ul data-testid="team-requests-list" className="requests-list">
+              {demandes.map((request: any) => (
+                <li data-testid={`team-request-row-${request.userId}`} key={request.userId}>
+                  <span className="carte-equipe-membre">{request.displayName}</span>
+                  <div className="request-actions">
+                    <button data-testid={`team-request-approve-${request.userId}`}
+                      className="btn btn-small btn-success"
+                      onClick={() => approveMutation.mutate({ userId: request.userId })}
+                      disabled={approveMutation.isPending}
+                    >
+                      Accepter
+                    </button>
+                    <button data-testid={`team-request-reject-${request.userId}`}
+                      className="btn btn-small btn-danger"
+                      onClick={() => rejectMutation.mutate({ userId: request.userId })}
+                      disabled={rejectMutation.isPending}
+                    >
+                      Refuser
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div data-testid="team-invite" className="carte-equipe-invitation">
+          <h4 className="carte-equipe-intertitre">Inviter quelqu'un</h4>
+          <p data-testid="team-invite-text">
+            Envoyez-lui simplement l'adresse du site. Une fois inscrite, la personne
+            recherche «&nbsp;{t.teamName}&nbsp;» depuis son espace et demande
+            à {accorder(v.equipe, 'la', 'le')} rejoindre. Sa demande s'affiche alors
+            ici : n'importe quel membre {v.equipe.du} peut l'accepter.
+          </p>
+          <div className="carte-equipe-lien">
+            <code data-testid="team-invite-url" ref={adresseRef} className="carte-equipe-adresse">{adresseSite}</code>
+            <div className="carte-equipe-lien-actions">
+              <button data-testid="team-invite-copy" type="button" className="btn btn-primary btn-small" onClick={copierLien}>
+                {copie === 'ok' ? 'Lien copié' : 'Copier le lien'}
+              </button>
+              {partagePossible && (
+                <button data-testid="team-invite-share" type="button" className="btn btn-small carte-equipe-partager" onClick={() => partagerLien(t.teamName)}>
+                  Partager
+                </button>
+              )}
+            </div>
+          </div>
+          {/* Le bouton affiche « Lien copié » ; cette zone le dit aussi aux
+              lecteurs d'écran, et explique le repli si la copie a échoué. */}
+          <p data-testid="team-invite-feedback" role="status" aria-live="polite"
+            className={copie === 'echec' ? 'carte-equipe-retour' : 'visually-hidden'}>
+            {copie === 'ok' && 'Lien copié'}
+            {copie === 'echec' && "La copie n'a pas fonctionné : l'adresse est sélectionnée, copiez-la à la main."}
+          </p>
+        </div>
+      </section>
+    );
+  };
+
+  const effectif = (t: any) => `${t.members.length} membre${t.members.length > 1 ? 's' : ''}`;
+
   // If user has a team but hasn't paid, show simplified view
   if (!isCompact && user?.teamId && team && !team.hasPaid) {
     return (
@@ -115,67 +276,16 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
         </div>
         <div className="panel-content">
           <div className="stats-full">
-            <div data-testid="team-section" className="team-section-panel">
+            <div data-testid="team-section" className="tableau-equipe">
               {teamLoading ? (
                 <div data-testid="team-loading" className="loading-state">Chargement...</div>
               ) : (
                 <>
-                  <div className="info-box">
-                    <p>
-                      N'oubliez pas d'inviter les autres membres de votre équipe à s'inscrire et à rejoindre cette équipe.
-                      Pensez à régler les frais d'inscription (29€ par équipe) pour accéder au rallye !
-                    </p>
-                  </div>
-
-                  <div data-testid="team-header" className="team-header">
-                    <h3 data-testid="team-name">{team.teamName}</h3>
-                    <p data-testid="team-payment-status" className="unpaid">Paiement requis</p>
-                  </div>
-
-                  <div data-testid="team-members" className="team-members">
-                    <h4>Membres ({team.members.length})</h4>
-                    <ul data-testid="team-members-list" className="members-list">
-                      {team.members.map((member: any) => (
-                        <li data-testid={`team-member-row-${member.userId}`} key={member.userId}>
-                          {member.displayName}
-                          {member.userId === team.leaderId && (
-                            <span data-testid={`team-leader-badge-${member.userId}`} className="badge">Chef</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {isMember && team.pendingRequests && team.pendingRequests.length > 0 && (
-                    <div data-testid="team-pending-requests" className="pending-requests-section">
-                      <h4>Demandes en attente ({team.pendingRequests.length})</h4>
-                      <ul data-testid="team-requests-list" className="requests-list">
-                        {team.pendingRequests.map((request: any) => (
-                          <li data-testid={`team-request-row-${request.userId}`} key={request.userId}>
-                            <span>{request.displayName}</span>
-                            <div className="request-actions">
-                              <button data-testid={`team-request-approve-${request.userId}`}
-                                className="btn btn-small btn-success"
-                                onClick={() => approveMutation.mutate({ userId: request.userId })}
-                                disabled={approveMutation.isPending}
-                              >
-                                Accepter
-                              </button>
-                              <button data-testid={`team-request-reject-${request.userId}`}
-                                className="btn btn-small btn-danger"
-                                onClick={() => rejectMutation.mutate({ userId: request.userId })}
-                                disabled={rejectMutation.isPending}
-                              >
-                                Refuser
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
+                  {/* Le règlement d'abord : sans lui, rien n'est jouable. */}
                   <div data-testid="team-payment-section" className="payment-section">
+                    <p className="payment-texte">
+                      Pensez à régler les frais d'inscription (29 € par {v.equipe.singulier}) pour accéder au rallye.
+                    </p>
                     <button data-testid="team-pay-button"
                       className="btn btn-primary btn-large"
                       onClick={() => paymentMutation.mutate()}
@@ -184,6 +294,12 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
                       {paymentMutation.isPending ? 'Redirection...' : 'Payer maintenant'}
                     </button>
                   </div>
+
+                  {renderCarteEquipe(team, (
+                    <p data-testid="team-payment-status" className="carte-equipe-effectif">
+                      {effectif(team)} · <span className="unpaid">Paiement requis</span>
+                    </p>
+                  ))}
 
                   <div className="logout-section">
                     <button data-testid="nav-logout-button" className="btn btn-logout" onClick={handleLogout}>
@@ -374,68 +490,11 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
                   <div data-testid="team-loading" className="loading-state">Chargement...</div>
                 ) : team ? (
                   <>
-                    <div data-testid="team-header" className="team-header">
-                      <h3 data-testid="team-name">{team.teamName}</h3>
-                      <p data-testid="team-payment-status" className="paid">
-                        {team.members.length} membre{team.members.length > 1 ? 's' : ''}
-                        {team.pendingRequests && team.pendingRequests.length > 0
-                          ? ` · ${team.pendingRequests.length} demande${team.pendingRequests.length > 1 ? 's' : ''} en attente`
-                          : ''}
+                    {renderCarteEquipe(team, (
+                      <p data-testid="team-payment-status" className="carte-equipe-effectif">
+                        {effectif(team)}
                       </p>
-                    </div>
-
-                    {(
-                      <>
-                        <div className="info-box">
-                          <p>
-                            N'oubliez pas d'inviter les autres membres de votre équipe à s'inscrire et à rejoindre cette équipe !
-                          </p>
-                        </div>
-
-                        <div data-testid="team-members" className="team-members">
-                          <h4>Membres ({team.members.length})</h4>
-                          <ul data-testid="team-members-list" className="members-list">
-                            {team.members.map((member: any) => (
-                              <li data-testid={`team-member-row-${member.userId}`} key={member.userId}>
-                                {member.displayName}
-                                {member.userId === team.leaderId && (
-                                  <span data-testid={`team-leader-badge-${member.userId}`} className="badge">Chef</span>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        {isMember && team.pendingRequests && team.pendingRequests.length > 0 && (
-                          <div data-testid="team-pending-requests" className="pending-requests-section">
-                            <h4>Demandes en attente ({team.pendingRequests.length})</h4>
-                            <ul data-testid="team-requests-list" className="requests-list">
-                              {team.pendingRequests.map((request: any) => (
-                                <li data-testid={`team-request-row-${request.userId}`} key={request.userId}>
-                                  <span>{request.displayName}</span>
-                                  <div className="request-actions">
-                                    <button data-testid={`team-request-approve-${request.userId}`}
-                                      className="btn btn-small btn-success"
-                                      onClick={() => approveMutation.mutate({ userId: request.userId })}
-                                      disabled={approveMutation.isPending}
-                                    >
-                                      Accepter
-                                    </button>
-                                    <button data-testid={`team-request-reject-${request.userId}`}
-                                      className="btn btn-small btn-danger"
-                                      onClick={() => rejectMutation.mutate({ userId: request.userId })}
-                                      disabled={rejectMutation.isPending}
-                                    >
-                                      Refuser
-                                    </button>
-                                  </div>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </>
-                    )}
+                    ))}
 
                     <div className="logout-section">
                       <button data-testid="nav-logout-button" className="btn btn-logout" onClick={handleLogout}>
