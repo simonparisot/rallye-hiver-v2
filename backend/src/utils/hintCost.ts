@@ -14,9 +14,12 @@
  *      par `nextHintCost(enigma.points, dejaDonnes.length)` ;
  *   2. dans `functions/teams/getStats.ts`, sommer `enigmaScoreAfterHints()`
  *      plutôt que `enigma.points`.
- * L'interface joueur annonce aujourd'hui « Les indices ne coûtent aucun
- * point. » (components/panels/HintRequestSection.tsx) : elle devra alors
- * annoncer le coût réel.
+ * L'interface joueur annonce aujourd'hui la règle de l'orga : « Les 3 premiers
+ * indices (à concurrence d'un maximum par énigme) sont gratuits ; les suivants
+ * seront décomptés de votre score final. » (components/panels/
+ * HintRequestSection.tsx). Ce décompte n'est pas fait ici : l'orga le fait à la
+ * main sur les dossiers réponses, à partir des indices demandés. Si le barème
+ * est rebranché, l'interface devra annoncer ce que le serveur prélève.
  *
  * Règle écrite ici : chaque indice demandé coûte 25 % des points de l'énigme, de
  * manière cumulative (deux indices : 50 %), et le score d'une énigme ne descend
