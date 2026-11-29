@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { userAPI, teamAPI } from '../../services/api';
+import { accorder, useEdition } from '../../editions';
 import './PendingRequests.css';
 
 const PendingRequests: React.FC = () => {
+  const v = useEdition().vocabulaire;
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
 
@@ -45,7 +47,7 @@ const PendingRequests: React.FC = () => {
       <p className="pending-requests-description">
         Vous avez {pendingRequests.length} demande{pendingRequests.length > 1 ? 's' : ''} d'adhésion en attente de validation.
         <br />
-        <em>Vous ne pouvez pas créer ou rejoindre une autre équipe tant qu'une demande est en attente.</em>
+        <em>Vous ne pouvez pas créer ou rejoindre {accorder(v.equipe, 'une autre', 'un autre')} {v.equipe.singulier} tant qu'une demande est en attente.</em>
       </p>
       <div data-testid="team-pending-requests-sent-list" className="pending-requests-list">
         {pendingRequests.map((request) => (

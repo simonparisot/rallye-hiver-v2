@@ -1,6 +1,6 @@
 .pending-requests {
   background: var(--theatre-programme-2);
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--theatre-filet);
   border-radius: 8px;
   padding: 20px;
   margin: 20px 0;
@@ -8,7 +8,7 @@
 
 .pending-requests h3 {
   margin: 0 0 10px 0;
-  color: #495057;
+  color: var(--theatre-salle);
   font-size: 1.2rem;
 }
 
@@ -30,29 +30,37 @@
 }
 
 .pending-request-item {
-  background: white;
+  background: var(--theatre-scene);
   border: 1px solid var(--theatre-programme-2);
   border-radius: 6px;
   padding: 15px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   transition: box-shadow 0.2s;
 }
 
 .pending-request-item:hover {
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--ombre-douce);
 }
 
 .pending-request-info {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  /* Un nom d'équipe d'un seul tenant passe à la ligne au lieu de pousser
+     le bouton « Annuler » hors de l'écran ; sous 180 px de large, le bouton
+     passe dessous. */
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pending-request-info strong {
   font-size: 1.1rem;
-  color: #212529;
+  color: var(--theatre-salle);
 }
 
 .pending-status {
@@ -79,5 +87,6 @@
 
 .pending-request-actions {
   display: flex;
+  flex-shrink: 0;
   gap: 8px;
 }
