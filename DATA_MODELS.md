@@ -1,7 +1,7 @@
 # Data Models
 
 **Last updated by**: backend agent
-**Last updated**: 2026-11-11
+**Last updated**: 2026-11-29
 
 ---
 
@@ -891,13 +891,29 @@ detail: {
   dislodgedBy: string,   // équipe qui a lancé et déclenché la chaîne
   pushedBy: string[],    // équipe(s) arrivée(s) sur la case : le lanceur au rang 1
   from: number,          // case quittée
-  to: number,            // from - 1, jamais sous 0
-  rang: number           // 1 pour les occupants de la case d'arrivée, 2 ensuite...
+  to: number,            // from - 1, jamais sous 0 : la case où elle recule
+  rang: number,          // 1 pour les occupants de la case d'arrivée, 2 ensuite...
+  position: number       // depuis le 2026-11-29 : case où elle finit, = to sauf
+                         // pont (case d'en face) ou répétition (0)
 }
 ```
 
-Les lignes `case_speciale` portant `detail.dislodgedBy` ne sont plus produites :
-une équipe qui recule ne subit pas l'effet de sa nouvelle case.
+Depuis le 2026-11-29, l'équipe qui recule subit l'effet de la case `to`, comme
+après un lancer. Chaque effet subi (loge, puits, prison, répétition, oie, pont ;
+pas le souffleur) est une ligne `case_speciale` qui suit aussitôt la ligne du
+recul, `teamId` celui de l'équipe reculée, avec :
+
+```typescript
+detail: {
+  effect: OieMoveEffect, // même forme que dans les effets d'un lancer
+  dislodgedBy: string,   // équipe qui a lancé et déclenché la chaîne
+  rang: number           // rang du recul dans la chaîne
+}
+```
+
+Ces lignes se distinguent de celles d'un lancer par la présence de
+`detail.dislodgedBy`. Après un pont, la ligne de recul suivante (rang + 1) part
+de la case d'en face.
 
 ### Ce que le serveur ne dit jamais
 

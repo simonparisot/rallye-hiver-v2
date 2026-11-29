@@ -801,3 +801,186 @@
 @media (prefers-reduced-motion: reduce) {
   .stat-jauge span { transition: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   La carte de l'équipe
+
+   Nom et effectif, membres, demandes reçues et invitation tenaient en trois
+   blocs séparés — une carte de titre centrée, un encart jaune, une carte de
+   liste — qui se lisaient comme trois sujets. Ils forment une seule carte,
+   au cadre des cartouches du site. Aucune règle n'est limitée à .section :
+   la carte se dessine seule, où qu'elle soit posée.
+   --------------------------------------------------------------------------- */
+.tableau-equipe {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 940px;
+}
+
+.carte-equipe {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  padding: 22px 24px 24px;
+  background: var(--theatre-scene);
+  border: 2px solid var(--theatre-salle);
+  border-radius: 12px;
+  box-shadow: var(--ombre-affiche);
+  color: var(--theatre-salle);
+}
+
+.carte-equipe-tete h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: var(--theatre-salle);
+  /* Un nom d'un seul tenant passe à la ligne plutôt que de déborder. */
+  overflow-wrap: anywhere;
+}
+
+.carte-equipe-effectif {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--theatre-coulisse);
+}
+
+.carte-equipe-intertitre {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--theatre-coulisse);
+}
+
+.carte-equipe .members-list li,
+.carte-equipe .requests-list li {
+  color: var(--theatre-salle);
+  border-bottom-color: var(--theatre-filet);
+}
+
+.carte-equipe-membre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.carte-equipe .badge {
+  flex-shrink: 0;
+}
+
+/* Les demandes reçues : la seule partie de la carte qui attend un geste.
+   Le fond doré les distingue de la liste des membres sans en faire une carte
+   de plus. */
+.carte-equipe-demandes {
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--theatre-dorure) 14%, var(--theatre-scene));
+  border-left: 4px solid var(--theatre-dorure);
+  border-radius: 0 10px 10px 0;
+}
+
+.carte-equipe-demandes .requests-list li {
+  border-bottom-color: color-mix(in srgb, var(--theatre-dorure) 45%, var(--theatre-filet));
+}
+
+/* L'invitation ferme la carte, sous un filet. */
+.carte-equipe-invitation {
+  padding-top: 18px;
+  border-top: 1.5px solid var(--theatre-filet);
+}
+
+.carte-equipe-invitation > p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+  /* Le nom de l'équipe y est cité : un mot sans espace ne doit pas déborder. */
+  overflow-wrap: anywhere;
+}
+
+/* Même garde dans la liste des équipes de l'écran « sans équipe ». */
+.team-info-inline {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.carte-equipe-lien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.carte-equipe-adresse {
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 8px 12px;
+  background: var(--theatre-programme-2);
+  border: 1.5px solid var(--theatre-filet);
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--theatre-salle);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.carte-equipe-lien-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.carte-equipe-lien-actions .btn {
+  white-space: nowrap;
+}
+
+/* Le partage, secondaire, en trait : le bouton plein reste la copie.
+   Préfixé pour l'emporter sur .btn, déclaré après dans App.css. */
+.carte-equipe .carte-equipe-partager {
+  background: var(--theatre-scene);
+  border-color: var(--theatre-salle);
+  color: var(--theatre-salle);
+}
+
+.carte-equipe-retour {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--theatre-tragedie-texte);
+}
+
+/* Équipe non réglée : le rappel et le bouton de paiement en tête. */
+.payment-texte {
+  margin: 0 0 12px;
+  color: var(--theatre-salle);
+  line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+  .carte-equipe {
+    gap: 18px;
+    padding: 18px 16px 20px;
+  }
+
+  .carte-equipe-tete h3 {
+    font-size: 20px;
+  }
+
+  .carte-equipe-lien-actions {
+    width: 100%;
+  }
+
+  .carte-equipe-lien-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* « Paiement requis » à la taille de l'effectif qu'il suit. */
+.carte-equipe-effectif .unpaid {
+  font-size: inherit;
+}

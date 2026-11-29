@@ -2639,30 +2639,42 @@ enchaînement.
 - **Pont** (6, 23, 47) : on ne s'y arrête pas, l'équipe passe directement en
   face (12, 30, 53), dont la question l'attend. `to` est la case d'en face ;
   l'effet `pont` suit l'`avance`. Une équipe qui recule sur un pont (case
-  occupée) y reste, sans le traverser.
+  occupée) le traverse aussi, depuis le 2026-11-29 (voir « Case occupée »).
 - **Puits** (31) : trois jours sans lancer (`nextRollAllowedDay` = J+4), levés
   plus tôt si une autre équipe y tombe. Il ne bloque plus sans échéance.
 - **Rebond** : l'effet porte `manques`, le nombre d'essais manqués au 63 celui-ci
   compris. Chaque dépassement compte, y compris un rebond bien avant la fin :
   au troisième, c'est `metteur_en_scene` au lieu d'un rebond.
-- **Case occupée** (revu le 2026-11-11) : si une ou plusieurs équipes se
-  trouvent sur la case d'arrivée finale (`to`), chacune **recule d'une case**.
-  Si cette case est occupée à son tour, ses occupantes reculent aussi d'une
-  case, et ainsi de suite, jusqu'à une case libre ou la case 0, partagée, sous
-  laquelle on ne descend jamais. Seul le recul se propage : la case où l'on
-  recule n'a **aucun effet** (ni oie, ni pont, ni puits, ni prison, ni loge,
-  ni répétition). Les équipes reculées doivent répondre à la question de leur
-  nouvelle case, perdent un lancer d'oie en attente, et sont libérées de toute
-  pénalité liée à la case quittée : c'est ainsi qu'une équipe sort du puits ou
-  de la prison. Ni la case 0 ni la case 63 ne poussent personne, une équipe
-  ayant gagné n'est jamais poussée, et un rebond qui ramène l'équipe sur sa
-  propre case ne pousse personne. Toute la chaîne est écrite en une seule
-  transaction. `releases` raconte chaque recul, dans l'ordre de la chaîne, en
-  phrases prêtes à afficher (« A arrive en case 25 : B recule en case 24 »,
-  « B arrive en case 24 : C recule en case 23 (recul en chaîne n° 2) ») ;
-  chacun est un événement distinct du journal (`deplacement`, ou `liberation`
-  pour une équipe tirée du puits ou de la prison), dont `detail` vaut
-  `{ kind: 'recul', dislodgedBy, pushedBy: string[], from, to, rang }`.
+- **Case occupée** (revu le 2026-11-11 et le 2026-11-29) : si une ou plusieurs
+  équipes se trouvent sur la case d'arrivée finale (`to`), chacune **recule
+  d'une case** et **subit l'effet de cette case**, exactement comme après un
+  lancer : loge (un tour, J+2), puits (trois tours, J+4), prison (deux tours,
+  J+3), répétition (retour en 0), oie (un lancer gratuit, `bonusRolls` = 1),
+  pont (passage en 12, 30 ou 53). Si la case où elle finit est occupée à son
+  tour, ses occupantes reculent aussi d'une case, et ainsi de suite, jusqu'à
+  une case libre ou la case 0, partagée, sous laquelle on ne descend jamais ;
+  après un pont, la chaîne repart de la case d'en face. Les équipes reculées
+  doivent répondre à la question de la case où elles finissent, perdent un
+  lancer d'oie en attente, et sont libérées de toute pénalité liée à la case
+  quittée (c'est ainsi qu'une équipe sort du puits ou de la prison) avant que
+  la nouvelle case n'impose la sienne. Chaque équipe est déplacée au plus une
+  fois par lancer, celle qui lance comprise : si un pont ramène la chaîne sur
+  une équipe déjà déplacée, elle n'est pas repoussée et partage la case. Ni la
+  case 0 ni la case 63 ne poussent personne, une équipe ayant gagné n'est
+  jamais poussée, et un rebond qui ramène l'équipe sur sa propre case ne
+  pousse personne. Toute la chaîne, effets et ponts compris, est écrite en une
+  seule transaction. `releases` raconte chaque recul, dans l'ordre de la
+  chaîne, suivi de l'effet subi s'il y en a un, en phrases prêtes à afficher
+  (« A arrive en case 20 : B recule en case 19 », « B recule en case 19 : la
+  loge, elle passe un tour », « B arrive en case 19 : C recule en case 18
+  (recul en chaîne n° 2) ») ; chacune est un événement distinct du journal.
+  Le recul : `deplacement`, ou `liberation` pour une équipe tirée du puits ou
+  de la prison, `detail` =
+  `{ kind: 'recul', dislodgedBy, pushedBy: string[], from, to, rang, position }`
+  (`position` : case où l'équipe finit, après pont ou répétition). L'effet :
+  `case_speciale`, `detail` = `{ effect, dislodgedBy, rang }`, `effect` ayant
+  la forme des `effects` d'un lancer (`loge`, `puits`, `prison`, `mort`, `oie`,
+  `pont`).
 - **Case 63** : `reachedFinish: true`. Si la case 63 porte une question
   (le cas normal), `awaitsFinalQuestion: true`, `finished: false`, et la
   question finale passe en attente : voir `POST /oie/answer`. Sur un plateau
@@ -2776,6 +2788,7 @@ L'opération est tracée dans le journal du plateau.
 | Date | Endpoint | Change | Type | Impact |
 |------|----------|--------|------|--------|
 | 2026-11-29 | POST /admin/teams/{teamId}/reset, GET /admin/teams, GET /admin/teams/{teamId} | Nouvelle route de réinitialisation d'une équipe (progression, tournées, indices, tentatives, plateau de l'oie, compteurs ; garde paiement et membres), événement de la fonction `adminTeams` (448 → 451 ressources) ; droit IAM `dynamodb:BatchWriteItem` ajouté. Les listes d'équipes admin renvoient en plus `completedParcoursCount` et `hintsRequestedCount`, calculés sur des lectures déjà faites. Page admin « Équipes » en tableau dense avec bouton « Réinitialiser » | Feature | Additif. Irréversible côté données : la confirmation de l'admin rappelle ce qui est effacé et conservé |
+| 2026-11-29 | POST /oie/roll | Case occupée : l'équipe qui recule subit l'effet de sa case d'arrivée, comme après un lancer (loge, puits, prison, répétition, oie, pont) ; après un pont, la chaîne repart de la case d'en face ; chaque équipe est déplacée au plus une fois par lancer | Feature | Forme de la réponse inchangée ; `releases` contient, après chaque phrase de recul, la phrase de l'effet subi s'il y en a un ; nouveaux événements `case_speciale` avec `detail: { effect, dislodgedBy, rang }` ; `detail` des reculs gagne `position` (case où l'équipe finit) |
 | 2026-11-13 | DELETE /admin/enigmas/{enigmaId}, DELETE /enigmas/{enigmaId} | Suppression d'intrigue retirée, seule la dépublication est possible (`isActive: false` via `PUT /admin/enigmas/{enigmaId}`). Les deux routes DELETE et la fonction `deleteEnigma` disparaissent ; le préflight CORS de `/admin/enigmas/{enigmaId}` annonce de nouveau `OPTIONS,PUT`. Le bouton « Supprimer l'intrigue » et `adminEnigmasAPI.delete` sont retirés de l'admin | **Breaking** | Un DELETE sur ces chemins n'a plus de route (403 d'API Gateway). Supprimer une intrigue résolue faussait compteurs, classement et accès aux tournées ; dépubliée, elle disparaît pour les équipes et les résultats acquis restent cohérents (DECISIONS.md) |
 | 2026-11-12 | DELETE /admin/enigmas/{enigmaId}, DELETE /enigmas/{enigmaId} | Nouvelle route `DELETE /admin/enigmas/{enigmaId}`, servie par la fonction `deleteEnigma` (pas de nouvelle fonction : 452 → 453 ressources, une Method). Le bouton « Supprimer l'intrigue » de l'admin l'appelait depuis le début sans qu'elle existe. Une erreur DynamoDB répond désormais 500 au lieu de 400. Le frontend retire `adminEnigmasAPI.getById` et `adminParcoursAPI.getById`, qui visaient des routes inexistantes (`GET /admin/enigmas/{id}`, `GET /admin/parcours/{id}`) et ne servaient nulle part | Bug Fix | La suppression ne touche que l'intrigue : progression, tentatives, demandes d'indices et `solvedEnigmasCount` restent. L'admin le signale dans la confirmation (équipes qui l'ont résolue, tournées qui l'exigent) |
 | 2026-11-11 | GET /enigmas/by-difficulty, GET /admin/users/all, GET /admin/teams, GET /admin/teams/{id}, GET /admin/teams/{id}/progress | Avant le lancement, `GET /enigmas/by-difficulty` rend une liste vide sans lire le cache (les titres des vraies intrigues fuyaient). Les tentatives et la progression sur les préliminaires sortent aussi du compte de tentatives par joueur, du nombre de tentatives par équipe et de la progression d'équipe admin | Bug Fix | Seuls les journaux (`/admin/attempts`, `/admin/attempts/team/{id}`, `/admin/attempts/enigma/{id}`) et `GET /admin/enigmas` (statistiques par intrigue, badge « préliminaire ») montrent encore les préliminaires |

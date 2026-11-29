@@ -8,6 +8,7 @@ import {
   OieMoveEffect,
   OieMoveResult,
   OiePush,
+  OiePushLanding,
   OieSquare,
   OieSquareType,
   OieTeamState,
@@ -236,8 +237,9 @@ export function resolveMove(
 
 /**
  * Applies the rule of the square `result.position`, in place: effect, penalty,
- * extra roll, return to square 0. Only the team that rolls undergoes it: a
- * team pushed back by an occupied square does not (see pushedState).
+ * extra roll, return to square 0. The team that rolls undergoes it, and so
+ * does, since 2026-11-29, a team pushed back onto the square by the occupied
+ * square rule (see resolvePushLanding).
  */
 function applySquare(result: OieMoveResult): void {
   const { effects } = result;
@@ -309,13 +311,48 @@ export function isSharedSquare(squareNumber: number): boolean {
 }
 
 /**
+ * What the square `square` does to a team pushed back onto it: exactly what
+ * it does to a team that stops there after a roll (applySquare). The loge,
+ * the puits and the prison hold it, la repetition sends it back to 0, an oie
+ * owes it a roll, a pont carries it across. Square 63 is never reached this
+ * way: a push only goes down, and the far ends of the ponts are 12, 30, 53.
+ */
+export function resolvePushLanding(square: number): OiePushLanding {
+  const result: OieMoveResult = {
+    position: square,
+    finished: false,
+    overshootCount: 0,
+    inPuits: false,
+    inPrison: false,
+    skippedDays: 0,
+    bonusRoll: false,
+    effects: [],
+  };
+  applySquare(result);
+  return {
+    position: result.position,
+    inPuits: result.inPuits,
+    inPrison: result.inPrison,
+    skippedDays: result.skippedDays,
+    bonusRoll: result.bonusRoll,
+    effects: result.effects,
+  };
+}
+
+/**
  * Pushes set off by a team that has just landed on `to` coming from `from`.
  *
- * Rule of the game (since 2026-11-11): whoever stood on the square steps back
- * ONE square. If that square is taken too, its occupants step back one square
- * in turn, and so on down the board. The push is all that travels down the
- * chain: a team pushed back does not undergo the square it lands on (no oie,
- * no pont, no puits...), see pushedState.
+ * Rule of the game (since 2026-11-11, effects since 2026-11-29): whoever stood
+ * on the square steps back ONE square, and undergoes that square exactly as
+ * after a roll (resolvePushLanding): loge, puits, prison, la repetition (back
+ * to 0), oie (a roll owed), pont (across). If the square where it ends is
+ * taken, its occupants step back one square in turn, and so on.
+ *
+ * Where it ends is what pushes, as for a roll: after a pont, the square across
+ * (6 -> 12, 23 -> 30, 47 -> 53), whose occupants step back from there; after
+ * la repetition, square 0, which pushes nobody; after an oie, the oie, where
+ * the team waits for its roll. The square a pont starts from and square 58
+ * are never stood on, so they push nobody.
  *
  * `to` is the final square of the move, after the pont, the rebound or la
  * mort: the squares crossed on the way push nobody. Nothing happens when the
@@ -326,13 +363,20 @@ export function isSharedSquare(squareNumber: number): boolean {
  *
  * The puits and the prison need no rule of their own: the team held there is
  * pushed one square back like any other, and leaving the square frees it.
+ * The team that pushed it there falls in, or is locked up, in its place.
  *
- * Termination: the square under consideration strictly decreases at each
- * step, from at most 62 down to 0, and each team moves at most once.
+ * Termination: each team moves at most once per resolution, the roller
+ * included. A pont makes the chain climb back up the board, so the square no
+ * longer strictly decreases, and the chain could meet a team it has already
+ * moved (the roller itself, or a team pushed earlier): that team is not
+ * pushed again, it shares the square, and the chain stops there. Every pass
+ * of the loop either stops or moves at least one team that had not moved, so
+ * there are at most as many passes as teams, plus one. No recursion.
  *
  * Returned in chain order: rank 1 for the occupants of `to`, rank 2 for those
- * of `to - 1`, etc. `pushedBy` names the team(s) that landed on the square:
- * the arriving team at rank 1, the teams pushed at the previous rank after.
+ * of the square where rank 1 ends, etc. `pushedBy` names the team(s) that
+ * landed on the square: the arriving team at rank 1, the teams pushed at the
+ * previous rank after.
  */
 export function resolvePushChain(
   states: OieTeamState[],
@@ -354,20 +398,26 @@ export function resolvePushChain(
     );
     if (occupants.length === 0) break;
 
+    // Toutes les occupantes reculent ensemble sur la meme case, et en
+    // subissent donc toutes le meme effet : elles finissent ensemble.
     const destination = square - 1;
+    let end = destination;
     occupants.forEach((occupant) => {
       moved.add(occupant.teamId);
+      const landing = resolvePushLanding(destination);
+      end = landing.position;
       pushes.push({
         teamId: occupant.teamId,
         from: square,
         to: destination,
         rang,
         pushedBy: pushers,
+        landing,
       });
     });
 
     pushers = occupants.map((occupant) => occupant.teamId);
-    square = destination;
+    square = end;
     rang += 1;
   }
 
@@ -375,31 +425,35 @@ export function resolvePushChain(
 }
 
 /**
- * New state of a team pushed one square back.
+ * New state of a team pushed one square back (since 2026-11-29: with the
+ * effect of the square it lands on).
  *
- * Same treatment as the former "dislodged" team, the square effect apart:
- * leaving its square ends whatever held it there (puits, prison, loge), its
- * pending oie roll goes with the oie it has left, and it must answer the
- * question of its new square, as on any square a team arrives on. The square
- * it is pushed onto does nothing to it: pushed onto the puits it does not
- * fall in, onto an oie it gets no roll, onto a pont it stays on the pont.
- * Quota, counters and overshoots are left as they were.
+ * First, leaving its square ends whatever held it there: the puits, the
+ * prison, the loge, and its pending oie roll goes with the oie it has left.
+ * Then the square it lands on applies as after a roll (`landing`): the loge,
+ * the puits and the prison impose their own penalty, counted from today, an
+ * oie owes it one roll, la repetition and the pont have already moved it
+ * (`landing.position`). It must answer the question of the square where it
+ * ends, if that square carries one (`hasQuestion`, computed on
+ * `landing.position`). Quota, counters and overshoots are left as they were.
  */
 export function pushedState(
   state: OieTeamState,
-  to: number,
+  landing: OiePushLanding,
   hasQuestion: boolean,
   today: string,
   now: string
 ): OieTeamState {
   return {
     ...state,
-    position: to,
+    position: landing.position,
     questionPending: hasQuestion,
-    inPuits: false,
-    inPrison: false,
-    bonusRolls: 0,
-    nextRollAllowedDay: today,
+    inPuits: landing.inPuits,
+    inPrison: landing.inPrison,
+    bonusRolls: landing.bonusRoll ? 1 : 0,
+    // Meme calcul qu'apres un lancer (roll.ts) : la penalite couvre la fin de
+    // la journee en cours plus les jours suivants.
+    nextRollAllowedDay: landing.skippedDays > 0 ? addDays(today, landing.skippedDays + 1) : today,
     updatedAt: now,
   };
 }
