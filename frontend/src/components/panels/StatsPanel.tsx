@@ -116,9 +116,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
     },
     onError: (err: any) => {
       if (err.response?.status === 409) {
-        setCreateError('Ce nom d\'équipe existe déjà. Veuillez choisir un autre nom.');
+        setCreateError(`Ce nom est déjà pris par ${accorder(v.equipe, 'une autre', 'un autre')} ${v.equipe.singulier}. Veuillez choisir un autre nom.`);
       } else {
-        setCreateError(err.response?.data?.error || 'Échec de la création de l\'équipe');
+        setCreateError(err.response?.data?.error || `Échec de la création ${v.equipe.du}`);
       }
     },
   });
@@ -355,9 +355,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
               <div data-testid="team-no-team-message" className="no-team-message">
                 <div className="info-box">
                   <p>
-                    Pour participer au Rallye d'Hiver, vous devez rejoindre ou créer une équipe.
+                    Pour participer au Rallye d'Hiver, vous devez rejoindre ou créer {v.equipe.un}.
                     <br />
-                    Une fois dans une équipe et après avoir réglé les frais d'inscription (29€ par équipe), vous pourrez accéder aux {v.enigme.pluriel} et aux {v.parcours.pluriel} !
+                    Une fois dans {v.equipe.un} et après avoir réglé les frais d'inscription (29 € par {v.equipe.singulier}), vous pourrez accéder aux {v.enigme.pluriel} et aux {v.parcours.pluriel} !
                   </p>
                 </div>
 
@@ -365,7 +365,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
 
                 {/* Create Team Section - Now First */}
                 <div data-testid="team-create-section" className="create-team-inline">
-                  <h4 className="section-title">Créer une équipe</h4>
+                  <h4 className="section-title">Créer {v.equipe.un}</h4>
                   {createError && <div data-testid="team-create-error" className="error-message">{createError}</div>}
                   <form data-testid="team-create-form" onSubmit={(e) => {
                     e.preventDefault();
@@ -378,7 +378,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
                       value={teamName}
                       onChange={(e) => setTeamName(e.target.value)}
                       required
-                      placeholder="Nom de votre équipe"
+                      placeholder={`Nom de votre ${v.equipe.singulier}`}
                       className="team-name-input"
                       disabled={hasPendingRequests}
                     />
@@ -394,16 +394,16 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
 
                 {/* Show existing teams */}
                 <div data-testid="team-browse-section" className="teams-section-inline">
-                  <h4 className="section-title">Équipes existantes</h4>
+                  <h4 className="section-title">{v.equipe.Pluriel} {accorder(v.equipe, 'existantes', 'existants')}</h4>
                   <input data-testid="team-search-input"
                     type="text"
-                    placeholder="Rechercher une équipe..."
+                    placeholder={`Rechercher ${v.equipe.un}...`}
                     value={teamSearchQuery}
                     onChange={(e) => setTeamSearchQuery(e.target.value)}
                     className="team-search-input"
                   />
                   {teamsLoading ? (
-                    <div data-testid="team-list-loading" className="loading-state-inline">Chargement des équipes...</div>
+                    <div data-testid="team-list-loading" className="loading-state-inline">Chargement de la liste {v.equipe.dePluriel}...</div>
                   ) : filteredTeams.length > 0 ? (
                     <div data-testid="team-list" className="teams-list-inline">
                       {filteredTeams.map((t: any) => (
@@ -423,7 +423,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
                     </div>
                   ) : (
                     <div data-testid="team-list-empty" className="no-teams-inline">
-                      <p>{teamSearchQuery ? 'Aucune équipe trouvée.' : 'Aucune équipe existante. Créez la première !'}</p>
+                      <p>{teamSearchQuery
+                        ? `${accorder(v.equipe, 'Aucune', 'Aucun')} ${v.equipe.singulier} ${accorder(v.equipe, 'trouvée', 'trouvé')}.`
+                        : `${accorder(v.equipe, 'Aucune', 'Aucun')} ${v.equipe.singulier} ${accorder(v.equipe, 'existante', 'existant')}. Créez ${accorder(v.equipe, 'la première', 'le premier')} !`}</p>
                     </div>
                   )}
                 </div>
@@ -503,7 +505,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
                     </div>
                   </>
                 ) : (
-                  <div data-testid="team-not-found" className="error-state">Équipe introuvable</div>
+                  <div data-testid="team-not-found" className="error-state">{v.equipe.Singulier} introuvable</div>
                 )}
               </div>
             )}

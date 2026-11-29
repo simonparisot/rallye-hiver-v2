@@ -896,6 +896,14 @@
 .carte-equipe-invitation > p {
   margin: 0 0 12px;
   line-height: 1.5;
+  /* Le nom de l'équipe y est cité : un mot sans espace ne doit pas déborder. */
+  overflow-wrap: anywhere;
+}
+
+/* Même garde dans la liste des équipes de l'écran « sans équipe ». */
+.team-info-inline {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .carte-equipe-lien {
