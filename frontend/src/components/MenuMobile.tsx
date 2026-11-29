@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Enigma, Parcours } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { accorder, useEdition } from '../editions';
-import ReglesDuJeu from './ReglesDuJeu';
+import ReglesDuJeu, { useReglesDuJeu } from './ReglesDuJeu';
 import './MenuMobile.css';
 
 /**
@@ -58,6 +58,8 @@ const MenuMobile: React.FC<MenuMobileProps> = ({
   // Les règles s'ouvrent à la place du tiroir ; à leur fermeture, le focus
   // revient au bouton du menu, puisque l'entrée du tiroir a disparu.
   const [regles, setRegles] = useState(false);
+  // Les règles dévoilent le thème : pas d'entrée sous l'habillage neutre.
+  const reglesDisponibles = !!useReglesDuJeu();
   const burger = useRef<HTMLButtonElement>(null);
 
   // Le tiroir prend tout l'écran : laisser la page défiler dessous donnerait
@@ -206,7 +208,8 @@ const MenuMobile: React.FC<MenuMobileProps> = ({
                 </button>
               </section>
 
-              {/* --- Les règles du jeu --- */}
+              {/* --- Les règles du jeu, sous le thème officiel seulement --- */}
+              {reglesDisponibles && (
               <section className="menu-section">
                 <button
                   type="button"
@@ -218,6 +221,7 @@ const MenuMobile: React.FC<MenuMobileProps> = ({
                   <span className="menu-entete-titre">Règles du jeu</span>
                 </button>
               </section>
+              )}
 
               {/* --- Le compte --- */}
               <section className="menu-section menu-section-compte">

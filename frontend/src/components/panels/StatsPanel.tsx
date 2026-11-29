@@ -5,7 +5,7 @@ import { accorder, editionOfficielle, useEdition, useThemeOfficiel } from '../..
 import { getTeamStats } from '../../services/gameService';
 import { teamAPI, paymentAPI, userAPI } from '../../services/api';
 import PendingRequests from '../user/PendingRequests';
-import { BoutonReglesDuJeu } from '../ReglesDuJeu';
+import { BoutonReglesDuJeu, useReglesDuJeu } from '../ReglesDuJeu';
 import './StatsPanel.css';
 
 interface StatsPanelProps {
@@ -45,13 +45,17 @@ async function copierTexte(texte: string): Promise<boolean> {
 }
 
 /**
- * Les règles du jeu et, sous le thème officiel seulement, l'invitation au
- * serveur Discord de l'édition : ce serveur est organisé autour du thème
- * (salons, vocabulaire) et le trahirait sous l'habillage neutre.
+ * Les règles du jeu et l'invitation au serveur Discord de l'édition, sous le
+ * thème officiel seulement : les règles comme le serveur (salons,
+ * vocabulaire) dévoilent le thème.
  */
 const ActionsTableau: React.FC = () => {
   const officiel = useThemeOfficiel();
   const lienDiscord = officiel ? editionOfficielle.lienDiscord : undefined;
+  // Sous l'habillage neutre, ni règles ni lien : rien à afficher, pas même
+  // la rangée et sa marge.
+  const regles = useReglesDuJeu();
+  if (!regles && !lienDiscord) return null;
   return (
     <div className="tableau-actions">
       <BoutonReglesDuJeu />

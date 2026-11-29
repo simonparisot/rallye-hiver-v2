@@ -5,7 +5,7 @@ import { edition2027 } from './2027';
  * Les règles du jeu de l'édition 2027, telles que l'orga les a écrites
  * (didascalies_final.docx, novembre 2026). Elles ne s'affichent que sous le
  * thème officiel : le texte révèle le thème dès sa première phrase. Sous
- * l'habillage neutre, ReglesDuJeu affiche son texte générique.
+ * l'habillage neutre, il n'y a pas de règles du jeu du tout (ReglesDuJeu).
  *
  * Le texte est repris mot pour mot. Seules ont été corrigées la typographie
  * (espaces insécables, apostrophes, guillemets), les majuscules accentuées
