@@ -27,3 +27,30 @@
 .regles-ouvrir:hover { background: var(--theatre-programme-2); }
 .regles-ouvrir:focus-visible { outline: 3px solid var(--theatre-tragedie); outline-offset: 2px; }
 .regles-ouvrir svg { width: 17px; height: 17px; flex: none; }
+
+/* --- Le texte de l'orga (editions/regles-2027.tsx) ---
+   Mêmes titres et mêmes puces que le texte générique (FenetreLecture.css) ;
+   s'y ajoutent les sous-listes à coches, les liens, et une respiration là
+   où le document de l'orga laisse une ligne vide. */
+.regles-orga .regles-orga-pause { margin-top: 22px; }
+
+.regles-orga a {
+  color: var(--theatre-tragedie-texte);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.regles-orga a:focus-visible { outline: 3px solid var(--theatre-tragedie); outline-offset: 2px; }
+
+.regles-orga .regles-orga-coches { margin-top: 9px; }
+.regles-orga .regles-orga-coches > li::before {
+  content: '✓';
+  left: 2px;
+  top: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: var(--theatre-tragedie);
+  font-weight: var(--font-weight-fort);
+}

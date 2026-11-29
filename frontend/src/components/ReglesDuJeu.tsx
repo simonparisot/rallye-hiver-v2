@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { accorder, majuscule, useEdition, type Edition } from '../editions';
 import FenetreLecture from './FenetreLecture';
 import { useStatutJeu, phaseParDefaut } from '../services/statutJeu';
+import ReglesOrga2027 from '../editions/regles-2027';
 import './ReglesDuJeu.css';
 
 /**
@@ -13,6 +14,12 @@ import './ReglesDuJeu.css';
  * équipe, aide) passent donc par `useEdition().vocabulaire`, avec leurs
  * accords, et les dates viennent de l'édition. Rien ici ne doit être écrit
  * avec le vocabulaire d'un thème particulier.
+ *
+ * Exception : sous son thème officiel, une édition peut fournir le texte de
+ * l'orga, écrit avec le vocabulaire du thème (REGLES_OFFICIELLES). Il ne
+ * s'affiche qu'avec ce thème : la clé de l'habillage neutre (« 2027-neutre »)
+ * n'y figure pas, et la fenêtre ouverte change de texte à chaud quand
+ * l'habillage bascule.
  *
  * La fenêtre elle-même (plein écran sur téléphone, focus au texte, Échap,
  * piège à focus, retour du focus) est la coquille commune FenetreLecture.
@@ -43,7 +50,16 @@ function duree(edition: Edition): string {
   return `${enLettres} mois`;
 }
 
-const ReglesContenu: React.FC = () => {
+/**
+ * Le texte de l'orga, par clé de thème (`edition.theme.key`). Seules les clés
+ * des thèmes officiels y figurent, jamais celle d'un habillage neutre.
+ */
+const REGLES_OFFICIELLES: Record<string, React.FC> = {
+  '2027': ReglesOrga2027,
+};
+
+/** Le texte générique, qui suit le vocabulaire de l'habillage affiché. */
+const ReglesGeneriques: React.FC = () => {
   const edition = useEdition();
   const v = edition.vocabulaire;
   const { enigme: E, parcours: P, equipe: T } = v;
@@ -182,6 +198,11 @@ const ReglesContenu: React.FC = () => {
       </section>
     </>
   );
+};
+
+const ReglesContenu: React.FC = () => {
+  const ReglesOfficielles = REGLES_OFFICIELLES[useEdition().theme.key];
+  return ReglesOfficielles ? <ReglesOfficielles /> : <ReglesGeneriques />;
 };
 
 interface ReglesDuJeuProps {
