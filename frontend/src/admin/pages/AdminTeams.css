@@ -43,52 +43,20 @@
   margin-top: var(--spacing-lg);
 }
 
-/* Tableau : même gabarit que celui des utilisateurs, en-têtes un peu plus
-   serrés pour loger neuf colonnes ; défile plutôt que déborder. */
+/* Tableau : le gabarit commun .admin-table, sans retouche (en-têtes, marges,
+   police), comme celui des utilisateurs. Il défile plutôt que déborder. */
 .teams-list {
   overflow-x: auto;
-}
-
-.admin-table.teams-table th {
-  font-size: 0.75rem;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
-.admin-table.teams-table th,
-.admin-table.teams-table td {
-  padding-left: var(--spacing-md);
-  padding-right: var(--spacing-md);
-}
-
-.teams-toggle {
-  flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid var(--color-neutral-gray);
-  border-radius: 4px;
-  background: var(--color-neutral-white);
-  color: var(--color-primary-blue);
-  font-size: 0.75rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.teams-toggle:focus-visible {
-  outline: 2px solid var(--color-primary-blue);
-  outline-offset: 1px;
-}
-
-.teams-chef {
-  padding-left: 30px;
-  font-size: 0.8rem;
-  margin-top: 2px;
 }
 
 /* Lignes */
 .teams-table .team-row {
   cursor: pointer;
+}
+
+.teams-table .team-row:focus-visible {
+  outline: 2px solid var(--color-primary-blue);
+  outline-offset: -2px;
 }
 
 .teams-table .team-row.is-open {
@@ -100,6 +68,20 @@
   align-items: center;
   gap: var(--spacing-sm);
   font-weight: 600;
+  /* Un nom long tient sur deux lignes au plus, badge Bêta à côté. */
+  min-width: 180px;
+}
+
+.teams-name-text {
+  min-width: 0;
+}
+
+.teams-name .admin-badge {
+  flex: 0 0 auto;
+}
+
+.teams-members-cell {
+  white-space: nowrap;
 }
 
 .teams-table .col-num {
@@ -130,8 +112,16 @@
   white-space: nowrap;
 }
 
-.teams-table .col-activite {
+/* Tournées, indices et activité : en colonnes sur grand écran, dans le
+   détail de l'équipe sinon (« En bref »). */
+.teams-table .col-large {
   white-space: nowrap;
+}
+
+@media (max-width: 1599px) {
+  .teams-table .col-large {
+    display: none;
+  }
 }
 
 .team-row-actions {
@@ -142,8 +132,9 @@
 
 .team-row-actions .btn {
   white-space: nowrap;
-  padding: 4px 10px;
+  padding: 4px 8px;
   font-size: 0.7rem;
+  letter-spacing: 0.2px;
   border-width: 2px;
   border-radius: 6px;
 }
@@ -192,6 +183,24 @@
   letter-spacing: 0.3px;
 }
 
+.teams-detail-facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px var(--spacing-md);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.teams-detail-facts dt {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.teams-detail-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
 .teams-detail-members {
   list-style: none;
   padding: 0;
@@ -209,6 +218,12 @@
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.teams-detail-actions .btn {
+  white-space: nowrap;
+  padding: 6px 10px;
+  font-size: 0.75rem;
 }
 
 .teams-detail-empty {
@@ -314,7 +329,8 @@
   color: var(--danger-color, #C4342B);
 }
 
-@media (max-width: 1400px) {
+/* Tentatives : visibles dès 1280 px, redonnées dans le détail en dessous. */
+@media (max-width: 1279px) {
   .teams-table .col-tentatives {
     display: none;
   }
@@ -331,8 +347,4 @@
     width: 100%;
   }
 
-  .teams-table .col-tentatives,
-  .teams-table .col-activite {
-    display: none;
-  }
 }

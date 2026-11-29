@@ -180,6 +180,17 @@ const AdminTeams: React.FC = () => {
   const detail = (team: TeamWithProgress) => (
     <div className="teams-detail" data-testid={`admin-teams-detail-${team.teamId}`}>
       <div className="teams-detail-col">
+        <h4>En bref</h4>
+        <dl className="teams-detail-facts" data-testid={`admin-teams-facts-${team.teamId}`}>
+          <dt>Intrigues résolues</dt><dd>{team.solvedEnigmasCount || 0}</dd>
+          <dt>Tournées réalisées</dt>
+          <dd>{team.completedParcoursCount || 0} sur {pluriel(team.unlockedParcoursCount || 0, 'débloquée')}</dd>
+          <dt>Indices obtenus</dt><dd>{team.hintsRequestedCount || 0}</dd>
+          <dt>Tentatives</dt><dd>{team.totalAttempts || 0}</dd>
+          <dt>Dernière activité</dt><dd>{formatDate(team.lastActivityAt)}</dd>
+        </dl>
+      </div>
+      <div className="teams-detail-col">
         <h4>Membres</h4>
         <ul className="teams-detail-members">
           {team.members.map((member: TeamMember) => (
@@ -296,13 +307,13 @@ const AdminTeams: React.FC = () => {
           <thead>
             <tr>
               <th>Équipe</th>
-              <th className="col-num">Membres</th>
-              <th>Paiement</th>
+              <th>Membres</th>
+              <th>Payée</th>
               <th className="col-num">Intrigues</th>
-              <th className="col-num" title="Réalisées / débloquées">Tournées</th>
-              <th className="col-num">Indices</th>
+              <th className="col-num col-large" title="Réalisées / débloquées">Tournées</th>
+              <th className="col-num col-large">Indices</th>
               <th className="col-num col-tentatives">Tentatives</th>
-              <th className="col-activite">Activité</th>
+              <th className="col-large">Activité</th>
               <th className="col-actions">Actions</th>
             </tr>
           </thead>
@@ -327,42 +338,49 @@ const AdminTeams: React.FC = () => {
                     <tr
                       data-testid={`admin-teams-row-${team.teamId}`}
                       className={`team-row ${ouverte ? 'is-open' : ''}`}
+                      // La ligne entière ouvre le détail, à la souris comme au
+                      // clavier (Entrée ou Espace) : pas de bouton « Voir » qui
+                      // coûterait une colonne.
+                      tabIndex={0}
+                      aria-expanded={ouverte}
+                      aria-label={`${team.teamName} : ${ouverte ? 'fermer' : 'voir'} le détail`}
                       onClick={() => basculer(team.teamId)}
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          basculer(team.teamId);
+                        }
+                      }}
                     >
                       <td>
                         <div className="teams-name">
-                          <button
-                            type="button"
-                            className="teams-toggle"
-                            data-testid={`admin-teams-view-${team.teamId}`}
-                            aria-expanded={ouverte}
-                            aria-label={`${ouverte ? 'Fermer' : 'Voir'} le détail de ${team.teamName}`}
-                            title={ouverte ? 'Fermer le détail' : 'Voir le détail'}
-                            onClick={(e) => { e.stopPropagation(); basculer(team.teamId); }}
-                          >
-                            {ouverte ? '▾' : '▸'}
-                          </button>
-                          {team.teamName}
+                          <span className="teams-name-text">{team.teamName}</span>
                           {team.isBetaTeam && <span className="admin-badge admin-badge--info">Bêta</span>}
                         </div>
-                        <div className="teams-chef team-muted">Chef : {chefDe(team)}</div>
                       </td>
-                      <td className="col-num">{team.members.length}</td>
+                      <td
+                        className="teams-members-cell"
+                        title={team.members.map((m: TeamMember) => m.displayName).join(', ')}
+                      >
+                        {team.members.length}
+                        <span className="team-muted"> · {chefDe(team)}</span>
+                      </td>
                       <td>
                         <span className={`admin-badge ${team.hasPaid ? 'admin-badge--success' : 'admin-badge--error'}`}>
-                          {team.hasPaid ? 'Payée' : 'Non payée'}
+                          {team.hasPaid ? 'Payée' : 'À payer'}
                         </span>
                       </td>
                       <td className="col-num">
                         <span className="team-count">{team.solvedEnigmasCount || 0}</span>
                       </td>
-                      <td className="col-num" title="Réalisées / débloquées">
+                      <td className="col-num col-large" title="Réalisées / débloquées">
                         {team.completedParcoursCount || 0}
                         <span className="team-muted"> / {team.unlockedParcoursCount || 0}</span>
                       </td>
-                      <td className="col-num">{team.hintsRequestedCount || 0}</td>
+                      <td className="col-num col-large">{team.hintsRequestedCount || 0}</td>
                       <td className="col-num col-tentatives">{team.totalAttempts || 0}</td>
-                      <td className="col-activite date-cell">{formatDate(team.lastActivityAt)}</td>
+                      <td className="col-large date-cell">{formatDate(team.lastActivityAt)}</td>
                       <td className="col-actions" onClick={(e) => e.stopPropagation()}>
                         <div className="team-row-actions">
                           <button
