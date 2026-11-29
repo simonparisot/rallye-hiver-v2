@@ -7,8 +7,8 @@ import FenetreLecture from '../../components/FenetreLecture';
  *
  * Ce texte décrit ce que fait le serveur, pas ce que disaient les premières
  * spécifications : chaque règle renvoie à backend/src/functions/oie/rules.ts
- * (numéros des cases, durées, recul en chaîne, rebond, metteur en scène),
- * roll.ts (quota, pénalités en jours, question finale), answer.ts (réponses)
+ * (numéros des cases, durées, recul en chaîne et effet de la case où l'on
+ * recule, rebond, metteur en scène), roll.ts (quota, pénalités en jours, question finale), answer.ts (réponses)
  * et prompter.ts (souffleur). Si l'un d'eux change, ce texte doit suivre.
  *
  * La page de l'oie n'est ouverte qu'après le lancement, sous le thème
@@ -182,16 +182,23 @@ const ReglesOieContenu: React.FC<{ lancersParJour: number }> = ({ lancersParJour
           ses occupantes reculent elles aussi d'une case, et ainsi de suite.
         </li>
         <li>
-          L'équipe qui recule reste sur sa nouvelle case sans en subir l'effet, même si c'est
-          une oie, un pont, le puits ou la répétition : pas de lancer supplémentaire, pas de
-          passage du pont, pas de chute dans le puits, pas de retour à 0. Si la case porte une
-          question, elle doit y répondre avant de relancer.
+          L'équipe qui recule <strong>subit l'effet de sa nouvelle case</strong>, comme si elle
+          s'y était arrêtée après un lancer : la loge lui fait passer un tour, le puits trois,
+          la prison deux, la répétition la renvoie en case 0, une oie lui offre un lancer
+          supplémentaire, un pont la fait passer sur la case d'en face, d'où elle peut déloger
+          à son tour l'équipe qui s'y trouve. Si la case où elle finit porte une question, elle
+          doit y répondre avant de relancer.
         </li>
         <li>
-          Reculer libère de toute pénalité (loge, puits, prison) : l'équipe repoussée peut
-          relancer dès le jour même, dans la limite de son quota, une fois répondu à la
-          question de sa nouvelle case s'il y en a une. En revanche, une équipe
-          arrêtée sur une oie perd le lancer supplémentaire qui l'attendait.
+          Reculer libère de la pénalité de la case quittée : l'équipe tirée du puits ou de la
+          prison, ou délogée de la loge, n'attend pas la fin de sa pénalité, sauf si sa
+          nouvelle case lui en impose une. Une équipe arrêtée sur une oie perd en revanche le
+          lancer supplémentaire qui l'attendait.
+        </li>
+        <li>
+          Une équipe ne bouge qu'une fois par lancer : si un pont ramène la chaîne sur une
+          équipe déjà déplacée, ou sur celle qui a lancé, elles partagent la case et la chaîne
+          s'arrête là.
         </li>
         <li>
           Seule la case où vous vous arrêtez compte : ni les cases traversées ni la case de

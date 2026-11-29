@@ -125,3 +125,29 @@ export function narratePush(
   }
   return `${pousseurs} ${plusieurs ? 'arrivent' : 'arrive'} en case ${push.from} : ${pushedName} recule en case ${push.to}${chaine}`;
 }
+
+/**
+ * Sentence of the effect undergone by a team pushed back onto a special
+ * square (since 2026-11-29), e.g. "B recule en case 19 : la loge, elle passe
+ * un tour". It follows the sentence of the push itself (narratePush). The
+ * souffleur is not an effect undergone: the push sentence says where the team
+ * is, and its question awaits it as on any square.
+ */
+export function narratePushEffect(teamName: string, effect: OieMoveEffect): string | null {
+  switch (effect.kind) {
+    case 'oie':
+      return `${teamName} recule en case ${effect.at} : l'acteur sur son oie, elle gagne un lancer supplémentaire`;
+    case 'pont':
+      return `${teamName} recule en case ${effect.from} : le pont, elle passe directement en case ${effect.to}`;
+    case 'mort':
+      return `${teamName} recule en case ${effect.from} : la répétition, elle repart de la case 0`;
+    case 'puits':
+      return `${teamName} recule en case ${effect.at} : elle tombe dans le puits et passe trois tours`;
+    case 'prison':
+      return `${teamName} recule en case ${effect.at} : la prison, elle y est enfermée et passe deux tours`;
+    case 'loge':
+      return `${teamName} recule en case ${effect.at} : la loge, elle passe un tour`;
+    default:
+      return null;
+  }
+}

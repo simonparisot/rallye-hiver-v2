@@ -164,52 +164,78 @@ Un bouton « Demander au souffleur », sans coût ni contrepartie. La demande es
 enregistrée (`hintedSquares`, et une ligne dans le journal), de sorte qu'un mode
 d'attribution des points pourra en tenir compte plus tard.
 
-### 7. La case occupée fait reculer l'occupant d'une case, en chaîne — ajouté le 2026-10-25, revu le 2026-11-11
+### 7. La case occupée fait reculer l'occupant d'une case, en chaîne — ajouté le 2026-10-25, revu le 2026-11-11 et le 2026-11-29
 
 Règle du jeu oubliée par la première version, relevée aux essais, puis changée
 à la demande de Simon le 2026-11-11 : quand une équipe termine son déplacement
 sur une case occupée, case spéciale ou non, chaque équipe qui s'y trouvait
 **recule d'une case**. Si cette case est elle-même occupée, ses occupantes
 reculent à leur tour d'une case, et ainsi de suite (A arrive sur B, B recule
-sur C, C recule sur D...). Choix faits pour les cas que la demande laissait
-ouverts :
+sur C, C recule sur D...).
 
-- **seul le recul se propage** : la case où l'on recule ne fait rien, ni oie,
-  ni pont, ni souffleur, ni loge, ni puits, ni prison, ni répétition. Une
-  équipe reculée sur le puits n'y tombe pas, sur le pont elle reste sur le
-  pont ;
-- comme avant, l'équipe reculée doit répondre à la question de sa nouvelle
-  case (si elle en porte une), comme sur toute case où l'on arrive ;
-- comme avant, quitter sa case la libère de ce qui l'y retenait : c'est ainsi
-  qu'on sort du puits ou de la prison, une case en arrière (30 ou 51) ; la
-  pénalité de la loge est levée de même, et un lancer d'oie en attente est
-  perdu avec l'oie. Le quota du jour, les compteurs et les essais manqués au
-  63 ne bougent pas ;
-- toutes les équipes présentes reculent ensemble, et poussent ensemble les
-  occupantes de la case suivante ;
-- seule la case d'arrivée **finale** pousse : après un pont, la case d'en
-  face ; après une oie, l'oie (on y reste en attendant le lancer qu'elle
-  offre) ; après la répétition, la case 0. Les cases traversées ne poussent
-  personne ;
+Revu le 2026-11-29, au retour de test de l'orga : **l'équipe qui recule subit
+l'effet de sa case d'arrivée**, exactement comme si elle s'y était arrêtée
+après un lancer (`resolvePushLanding`, qui reprend `applySquare` de
+`resolveMove`). Jusque-là, la case où l'on reculait ne faisait rien.
+
+| Case où l'on recule | Effet subi |
+|---|---|
+| 19, la loge | passe un tour (`nextRollAllowedDay` = J+2, comme après un lancer) |
+| 31, le puits | y tombe, trois tours (J+4) ; l'occupante du puits recule en 30, libre |
+| 52, la prison | y est enfermée, deux tours (J+3) ; l'occupante recule en 51, libre |
+| 58, la répétition | retour en case 0, partagée : la chaîne s'arrête |
+| 9, 18, 27, 36, 45, 54, l'oie | un lancer gratuit (`bonusRolls` = 1), l'équipe reste sur l'oie, et l'oie pousse son occupante |
+| 6, 23, 47, le pont | passe en 12, 30 ou 53 ; si cette case est occupée, la chaîne repart de là |
+| souffleur et autres cases | aucun effet ; la question de la case attend, comme avant |
+
+Choix faits pour les cas que la demande laissait ouverts :
+
+- **la case quittée libère, la case d'arrivée peut punir** : quitter sa case
+  la libère de ce qui l'y retenait (puits, prison, loge), et un lancer d'oie en
+  attente est perdu avec l'oie ; puis la nouvelle case impose sa propre
+  pénalité, comptée à partir du jour du recul. Une équipe délogée de la loge
+  (19) arrive sur l'oie (18) : libre, avec un lancer gratuit. Le quota du jour,
+  les compteurs et les essais manqués au 63 ne bougent pas ;
+- l'équipe reculée doit répondre à la question de la case **où elle finit**
+  (après un pont, la case d'en face ; après la répétition, la case 0, sans
+  question) ;
+- toutes les équipes présentes reculent ensemble, subissent le même effet, et
+  poussent ensemble les occupantes de la case suivante ;
+- seule la case où l'on **finit** pousse, pour un lancer comme pour un recul :
+  après un pont, la case d'en face ; après une oie, l'oie (on y reste en
+  attendant le lancer qu'elle offre) ; après la répétition, la case 0. Les
+  cases traversées, le départ d'un pont et la case 58 ne poussent personne (une
+  équipe restée en 58 sous l'ancienne règle n'est donc pas poussée) ;
 - ni la case 0, d'où tout le monde part, ni la 63, où attendent les équipes
   face à la question finale, ne poussent personne ; une équipe ayant gagné
   non plus, ni un rebond qui ramène l'équipe sur sa propre case ;
-- la chaîne s'arrête sur la case 0, que plusieurs équipes peuvent partager, et
-  ne descend jamais dessous. Chaque pas descend d'une case et chaque équipe
-  recule au plus une fois : la chaîne termine toujours (`resolvePushChain`,
-  boucle bornée, sans récursion) ;
+- **terminaison** : chaque équipe est déplacée au plus une fois par
+  résolution, celle qui a lancé comprise. Le pont fait remonter la chaîne, si
+  bien que la case ne décroît plus à chaque pas, et la chaîne peut revenir sur
+  une équipe déjà déplacée (celle qui a lancé, ou une équipe déjà reculée) :
+  celle-ci n'est pas repoussée, elle partage la case, et la chaîne s'arrête si
+  personne d'autre ne s'y trouve. Chaque tour de boucle s'arrête ou déplace au
+  moins une équipe qui n'avait pas bougé : au plus autant de tours que
+  d'équipes, plus un, sans récursion (`resolvePushChain`). Les tests le
+  vérifient sur un plateau plein, pour chacune des 62 cases d'arrivée, et sur
+  500 plateaux tirés au hasard ;
 - chaque recul est un événement distinct du journal (`deplacement`, ou
   `liberation` pour une équipe tirée du puits ou de la prison), dans l'ordre de
-  la chaîne, avec qui pousse qui, de quelle case vers quelle case, et le rang.
+  la chaîne, avec qui pousse qui, de quelle case vers quelle case, et le rang ;
+  chaque effet subi après un recul (loge, puits, prison, répétition, oie, pont)
+  est une ligne `case_speciale` qui le suit aussitôt, par exemple « B recule
+  en case 19 : la loge, elle passe un tour ».
 
 Cas limites, tels que le code les traite :
 
 - une équipe qui arrive au puits occupé y tombe (trois tours), et l'occupante
   remonte en 30, libre ; de même pour la prison (51) ;
-- une équipe **poussée** sur le puits occupé (de 32 vers 31) n'y tombe pas,
-  mais en fait tout de même reculer l'occupante, qui en sort, libre ;
-- une équipe poussée sur la répétition (de 59 vers 58) y reste, sans retour en
-  0 ; poussée sur une oie, elle ne gagne pas de lancer.
+- une équipe **poussée** sur le puits occupé (de 32 vers 31) y tombe à son
+  tour, et en fait reculer l'occupante, qui en sort, libre ;
+- une équipe poussée sur la répétition (de 59 vers 58) repart de la case 0 ;
+  poussée sur une oie, elle gagne un lancer ;
+- une équipe poussée sur le pont 47 passe en 53 ; l'occupante de la 53 recule
+  sur la prison (52) et y est enfermée ; l'équipe qui y était sort en 51.
 
 ### 8. Le rang d'arrivée est figé à la bonne réponse finale
 
@@ -280,9 +306,13 @@ un 409 avec un message qui invite à recharger.
 
 Le recul en chaîne de la case occupée (voir l'hypothèse 7) s'écrit après le
 lancer, en **une seule transaction** DynamoDB (`TransactWriteItems`, via
-`putTeamStates`) : chaque équipe reculée sous la version lue, tout ou rien. Si
+`putTeamStates`) : chaque équipe reculée sous la version lue, tout ou rien.
+Les effets des cases de recul (pénalités, lancer d'oie, retour en 0) font
+partie de l'état écrit, et les équipes qu'un pont ajoute à la chaîne sont dans
+la même transaction : la chaîne entière est calculée avant toute écriture. Si
 une équipe de la chaîne a bougé entre-temps, rien n'est écrit, le plateau est
-relu en lecture cohérente et la chaîne recalculée, trois essais au plus. Après
+relu en lecture cohérente et la chaîne recalculée, effets compris, trois
+essais au plus. Après
 trois conflits, le lancer reste acquis (il est déjà écrit) et la chaîne est
 abandonnée, tracée dans les logs : des équipes peuvent alors partager une case,
 jamais une demi-chaîne. Au-delà de 100 équipes dans une même chaîne (limite
