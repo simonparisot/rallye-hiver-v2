@@ -1,6 +1,6 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { success, error } from '../../utils/response';
-import { OieAccessError, narrateEffect, narratePush, requirePlayer } from './context';
+import { OieAccessError, narrateEffect, narratePush, narratePushEffect, requirePlayer } from './context';
 import { OiePush, OieTeamState } from '../../types/oie';
 import { finishRankAmong, markEnigmaSolved } from './finish';
 import {
@@ -144,16 +144,18 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       });
     }
 
-    // Case occupee : chaque equipe qui s'y trouvait recule d'une case, et si
-    // cette case est prise a son tour, ses occupantes reculent aussi, jusqu'a
-    // une case libre ou la case 0. Seul le recul se propage : la case ou l'on
-    // recule ne fait rien. C'est aussi ce qui tire une equipe du puits ou de
-    // la prison.
+    // Case occupee : chaque equipe qui s'y trouvait recule d'une case et
+    // subit l'effet de cette case, comme apres un lancer (loge, puits, prison,
+    // repetition, oie, pont). Si la case ou elle finit est prise a son tour,
+    // ses occupantes reculent aussi, jusqu'a une case libre ou la case 0.
+    // Quitter sa case est aussi ce qui tire une equipe du puits ou de la
+    // prison.
     //
-    // Toute la chaine s'ecrit en une transaction, chaque equipe sous sa
-    // version : un autre lancer simultane ne peut pas en laisser la moitie sur
-    // le plateau. En cas de conflit, le plateau est relu (lecture coherente)
-    // et la chaine recalculee d'apres la ou les equipes se trouvent alors.
+    // Toute la chaine, effets et ponts compris, s'ecrit en une transaction,
+    // chaque equipe sous sa version : un autre lancer simultane ne peut pas en
+    // laisser la moitie sur le plateau. En cas de conflit, le plateau est relu
+    // (lecture coherente) et la chaine recalculee, effets compris, d'apres la
+    // ou les equipes se trouvent alors.
     const releases: string[] = [];
     let pushes = resolvePushChain(allStates, player.teamId, state.position, move.position);
     let applied: { push: OiePush; before: OieTeamState }[] = [];
@@ -163,8 +165,10 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       const byId = new Map(snapshot.map((other) => [other.teamId, other]));
       const changes = pushes.map((push) => {
         const before = byId.get(push.teamId) as OieTeamState;
-        const hasQuestion = squareHasQuestion(findSquare(board.squares, push.to));
-        return { push, before, next: pushedState(before, push.to, hasQuestion, today, nowIso) };
+        // La question attend sur la case ou l'equipe finit : apres un pont, la
+        // case d'en face ; apres la repetition, la case 0, qui n'en a pas.
+        const hasQuestion = squareHasQuestion(findSquare(board.squares, push.landing.position));
+        return { push, before, next: pushedState(before, push.landing, hasQuestion, today, nowIso) };
       });
 
       try {
@@ -213,8 +217,26 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
             from: push.from,
             to: push.to,
             rang: push.rang,
+            position: push.landing.position,
           },
         });
+
+        // Puis l'effet de la case ou elle recule, une ligne par effet, comme
+        // pour un lancer : loge, puits, prison, repetition, oie, pont.
+        for (const effect of push.landing.effects) {
+          const effet = narratePushEffect(pushedName, effect);
+          if (!effet) continue;
+          releases.push(effet);
+          await logEvent({
+            type: 'case_speciale',
+            teamId: push.teamId,
+            teamName: pushedName,
+            userId: player.userId,
+            occurredAt: horodatage(),
+            message: effet,
+            detail: { effect, dislodgedBy: player.teamId, rang: push.rang },
+          });
+        }
       }
     }
 

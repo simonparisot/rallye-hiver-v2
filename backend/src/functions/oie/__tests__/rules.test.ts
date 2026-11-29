@@ -18,17 +18,20 @@ import {
   isAnswerCorrect,
   normalizeAnswer,
   parisDay,
+  LOGE_SKIPPED_DAYS,
+  PRISON_SKIPPED_DAYS,
   PUITS_SKIPPED_DAYS,
   pushedState,
   resolveMove,
   resolvePushChain,
+  resolvePushLanding,
   rollDice,
   rollRefusal,
   rollsRemaining,
   squareType,
   teamStatus,
 } from '../rules';
-import { OieTeamState } from '../../../types/oie';
+import { OiePush, OieTeamState } from '../../../types/oie';
 
 const TODAY = '2027-01-15';
 const NOW = '2027-01-15T10:00:00.000Z';
@@ -169,7 +172,7 @@ describe('Les ponts', () => {
       { ...initialTeamState('surLePont', TODAY, NOW), position: 6 },
       { ...initialTeamState('autre', TODAY, NOW), position: 12 },
     ];
-    expect(resolvePushChain(states, 'moi', 2, move.position)).toEqual([
+    expect(resolvePushChain(states, 'moi', 2, move.position)).toMatchObject([
       { teamId: 'autre', from: 12, to: 11, rang: 1, pushedBy: ['moi'] },
     ]);
   });
@@ -482,26 +485,43 @@ describe('La case occupee : recul d\'une case, en chaine', () => {
   const equipe = (teamId: string, position: number, overrides: Partial<OieTeamState> = {}) =>
     ({ ...initialTeamState(teamId, TODAY, NOW), position, ...overrides });
 
-  test('A arrive sur B : B recule d\'une case', () => {
+  /** Le recul sans son effet, pour comparer la forme de la chaine. */
+  const pas = (pushes: OiePush[]) =>
+    pushes.map(({ teamId, from, to, rang, pushedBy }) => ({ teamId, from, to, rang, pushedBy }));
+
+  /** Ou chaque equipe finit, une fois l'effet de sa case subi. */
+  const fins = (pushes: OiePush[]) => pushes.map((push) => [push.teamId, push.landing.position]);
+
+  test('A arrive sur B : B recule d\'une case, case ordinaire, sans effet', () => {
     const states = [equipe('A', 20), equipe('B', 25), equipe('loin', 40)];
     expect(resolvePushChain(states, 'A', 20, 25)).toEqual([
-      { teamId: 'B', from: 25, to: 24, rang: 1, pushedBy: ['A'] },
+      {
+        teamId: 'B',
+        from: 25,
+        to: 24,
+        rang: 1,
+        pushedBy: ['A'],
+        landing: { position: 24, inPuits: false, inPrison: false, skippedDays: 0, bonusRoll: false, effects: [] },
+      },
     ]);
   });
 
   test('chaine A -> B -> C -> D : chacune recule d\'une case, dans l\'ordre', () => {
     const states = [equipe('A', 10), equipe('B', 30), equipe('C', 29), equipe('D', 28), equipe('E', 26)];
-    expect(resolvePushChain(states, 'A', 10, 30)).toEqual([
+    const pushes = resolvePushChain(states, 'A', 10, 30);
+    expect(pas(pushes)).toEqual([
       { teamId: 'B', from: 30, to: 29, rang: 1, pushedBy: ['A'] },
       { teamId: 'C', from: 29, to: 28, rang: 2, pushedBy: ['B'] },
       { teamId: 'D', from: 28, to: 27, rang: 3, pushedBy: ['C'] },
     ]);
-    // E, en 26, n'est pas touchee : la case 27 etait libre.
+    // D recule sur l'oie de la 27 : elle y gagne un lancer. E, en 26, n'est
+    // pas touchee : la case 27 etait libre.
+    expect(pushes[2].landing).toMatchObject({ position: 27, bonusRoll: true, effects: [{ kind: 'oie', at: 27 }] });
   });
 
   test('plusieurs equipes sur la meme case reculent ensemble, et poussent ensemble', () => {
     const states = [equipe('A', 10), equipe('B1', 17), equipe('B2', 17), equipe('C', 16)];
-    expect(resolvePushChain(states, 'A', 10, 17)).toEqual([
+    expect(pas(resolvePushChain(states, 'A', 10, 17))).toEqual([
       { teamId: 'B1', from: 17, to: 16, rang: 1, pushedBy: ['A'] },
       { teamId: 'B2', from: 17, to: 16, rang: 1, pushedBy: ['A'] },
       { teamId: 'C', from: 16, to: 15, rang: 2, pushedBy: ['B1', 'B2'] },
@@ -510,23 +530,13 @@ describe('La case occupee : recul d\'une case, en chaine', () => {
 
   test('la chaine s\'arrete en case 0, partagee, et ne descend jamais dessous', () => {
     const states = [equipe('A', 0), equipe('B', 2), equipe('C', 1), equipe('Z', 0)];
-    // A, partie de 0, arrive en 2 (un pont mis a part, la regle est la meme).
     const pushes = resolvePushChain(states, 'A', 0, 2);
-    expect(pushes).toEqual([
+    expect(pas(pushes)).toEqual([
       { teamId: 'B', from: 2, to: 1, rang: 1, pushedBy: ['A'] },
       { teamId: 'C', from: 1, to: 0, rang: 2, pushedBy: ['B'] },
     ]);
     // Z reste en 0 avec C : personne n'est pousse depuis la case 0.
-    expect(pushes.every((push) => push.to >= 0)).toBe(true);
-  });
-
-  test('la chaine termine toujours : un plateau plein se vide jusqu\'a la case 0', () => {
-    const states = [equipe('A', 50)];
-    for (let square = 1; square <= 62; square += 1) states.push(equipe(`t${square}`, square));
-    const pushes = resolvePushChain(states, 'A', 50, 62);
-    expect(pushes).toHaveLength(62); // t62 .. t1, chacune une fois
-    expect(new Set(pushes.map((push) => push.teamId)).size).toBe(62);
-    expect(pushes[pushes.length - 1]).toMatchObject({ teamId: 't1', from: 1, to: 0, rang: 62 });
+    expect(pushes.every((push) => push.landing.position >= 0)).toBe(true);
   });
 
   test('l\'arrivante n\'est jamais poussee par sa propre chaine', () => {
@@ -534,16 +544,16 @@ describe('La case occupee : recul d\'une case, en chaine', () => {
     // en dessous de la case ou elle pousse.
     expect(resolveMove(61, 3, 0).position).toBe(62);
     const states = [equipe('A', 61), equipe('B', 62)];
-    expect(resolvePushChain(states, 'A', 61, 62)).toEqual([
+    expect(pas(resolvePushChain(states, 'A', 61, 62))).toEqual([
       { teamId: 'B', from: 62, to: 61, rang: 1, pushedBy: ['A'] },
     ]);
   });
 
   test('case speciale ou non, l\'arrivee pousse partout', () => {
-    // L'oie, le souffleur, la loge, le puits, la prison, la repetition.
+    // L'oie, le souffleur, la loge, le puits, la prison.
     [9, 14, 19, 31, 52].forEach((caseOccupee) => {
       const states = [equipe('A', 3), equipe('B', caseOccupee)];
-      expect(resolvePushChain(states, 'A', 3, caseOccupee)).toEqual([
+      expect(pas(resolvePushChain(states, 'A', 3, caseOccupee))).toEqual([
         { teamId: 'B', from: caseOccupee, to: caseOccupee - 1, rang: 1, pushedBy: ['A'] },
       ]);
     });
@@ -573,7 +583,7 @@ describe('La case occupee : recul d\'une case, en chaine', () => {
     expect(move.position).toBe(9);
     expect(move.bonusRoll).toBe(true);
     const states = [equipe('A', 4), equipe('B', 9), equipe('C', 8)];
-    expect(resolvePushChain(states, 'A', 4, move.position)).toEqual([
+    expect(pas(resolvePushChain(states, 'A', 4, move.position))).toEqual([
       { teamId: 'B', from: 9, to: 8, rang: 1, pushedBy: ['A'] },
       { teamId: 'C', from: 8, to: 7, rang: 2, pushedBy: ['B'] },
     ]);
@@ -593,36 +603,170 @@ describe('La case occupee : recul d\'une case, en chaine', () => {
     expect(resolvePushChain(states, 'A', 55, move.position)).toEqual([]);
   });
 
-  test('l\'equipe qui recule doit repondre a la question de sa nouvelle case', () => {
-    const avant = equipe('B', 25, { questionPending: false });
-    const apres = pushedState(avant, 24, true, TODAY, NOW);
-    expect(apres.position).toBe(24);
-    expect(apres.questionPending).toBe(true);
-    expect(pushedState(avant, 24, false, TODAY, NOW).questionPending).toBe(false);
+  // ---------- L'effet de la case d'arrivee (depuis le 2026-11-29) ----------
+
+  test('l\'effet d\'une case de recul est celui d\'un lancer qui s\'y arrete', () => {
+    for (let square = 1; square <= 61; square += 1) {
+      const apresLancer = resolveMove(0, square, 0);
+      // resolveMove part de 0 : on ne compare que la fin, l'effet de la case.
+      expect(resolvePushLanding(square)).toEqual({
+        position: apresLancer.position,
+        inPuits: apresLancer.inPuits,
+        inPrison: apresLancer.inPrison,
+        skippedDays: apresLancer.skippedDays,
+        bonusRoll: apresLancer.bonusRoll,
+        effects: apresLancer.effects.filter((effect) => effect.kind !== 'avance'),
+      });
+    }
   });
 
-  test('reculer sur une case speciale n\'a aucun effet', () => {
-    // Poussee de 32 sur le puits : elle n'y tombe pas.
-    const puits = pushedState(equipe('B', 32), 31, true, TODAY, NOW);
-    expect(puits.inPuits).toBe(false);
-    expect(puits.nextRollAllowedDay).toBe(TODAY);
-    // De 53 sur la prison : pas enfermee.
-    expect(pushedState(equipe('B', 53), 52, true, TODAY, NOW).inPrison).toBe(false);
-    // De 28 sur l'oie : pas de lancer offert.
-    const oie = pushedState(equipe('B', 28), 27, false, TODAY, NOW);
-    expect(oie.bonusRolls).toBe(0);
-    expect(teamStatus(oie, TODAY, 1)).toBe('peut_lancer');
-    // De 20 sur la loge : pas de tour passe.
-    expect(rollRefusal(pushedState(equipe('B', 20), 19, false, TODAY, NOW), TODAY, 1)).toBeNull();
-    // De 7 sur le pont : elle reste sur le pont, sans le traverser.
-    expect(pushedState(equipe('B', 7), 6, false, TODAY, NOW).position).toBe(6);
-    // De 59 sur la repetition : pas de retour en 0.
-    expect(pushedState(equipe('B', 59), 58, false, TODAY, NOW).position).toBe(58);
+  test('reculer en 19, la loge : elle passe un tour', () => {
+    const [push] = resolvePushChain([equipe('A', 15), equipe('B', 20)], 'A', 15, 20);
+    expect(push.landing).toMatchObject({ position: 19, skippedDays: LOGE_SKIPPED_DAYS, effects: [{ kind: 'loge', at: 19 }] });
+    const apres = pushedState(equipe('B', 20), push.landing, false, TODAY, NOW);
+    expect(apres.nextRollAllowedDay).toBe(addDays(TODAY, LOGE_SKIPPED_DAYS + 1));
+    expect(teamStatus(apres, TODAY, 1)).toBe('tour_passe');
+    expect(rollRefusal(apres, TODAY, 1)).toMatch(/passez un tour/);
+    // La question de la loge attend, et peut etre resolue pendant la penalite.
+    expect(pushedState(equipe('B', 20), push.landing, true, TODAY, NOW).questionPending).toBe(true);
   });
 
-  test('tiree du puits par le recul, elle est libre aussitot', () => {
+  test('reculer en 31, le puits : elle y tombe pour trois tours', () => {
+    const [push] = resolvePushChain([equipe('A', 25), equipe('B', 32)], 'A', 25, 32);
+    const apres = pushedState(equipe('B', 32), push.landing, true, TODAY, NOW);
+    expect(apres).toMatchObject({ position: 31, inPuits: true, inPrison: false, questionPending: true });
+    expect(apres.nextRollAllowedDay).toBe(addDays(TODAY, PUITS_SKIPPED_DAYS + 1));
+    expect(teamStatus({ ...apres, questionPending: false }, TODAY, 1)).toBe('dans_le_puits');
+  });
+
+  test('reculer en 52, la prison : elle y est enfermee pour deux tours', () => {
+    const [push] = resolvePushChain([equipe('A', 45), equipe('B', 53)], 'A', 45, 53);
+    const apres = pushedState(equipe('B', 53), push.landing, true, TODAY, NOW);
+    expect(apres).toMatchObject({ position: 52, inPrison: true, inPuits: false });
+    expect(apres.nextRollAllowedDay).toBe(addDays(TODAY, PRISON_SKIPPED_DAYS + 1));
+    expect(rollRefusal({ ...apres, questionPending: false }, TODAY, 1)).toMatch(/prison/);
+  });
+
+  test('reculer en 58, la repetition : retour en 0, sans question ni poussee', () => {
+    // C est en 0 : la case 0 est partagee, personne n'en est pousse.
+    const states = [equipe('A', 55), equipe('B', 59), equipe('C', 0)];
+    const pushes = resolvePushChain(states, 'A', 55, 59);
+    expect(fins(pushes)).toEqual([['B', 0]]);
+    expect(pushes[0]).toMatchObject({ to: 58, landing: { effects: [{ kind: 'mort', from: 58, to: 0 }] } });
+    const apres = pushedState(equipe('B', 59, { questionPending: true }), pushes[0].landing, false, TODAY, NOW);
+    expect(apres).toMatchObject({ position: 0, questionPending: false });
+    expect(rollRefusal(apres, TODAY, 1)).toBeNull();
+  });
+
+  test('une equipe restee en 58 sous l\'ancienne regle n\'est pas poussee : on ne s\'y arrete jamais', () => {
+    const states = [equipe('A', 55), equipe('B', 59), equipe('ancienne', 58)];
+    expect(fins(resolvePushChain(states, 'A', 55, 59))).toEqual([['B', 0]]);
+  });
+
+  test('reculer sur une oie : un lancer supplementaire, et l\'oie pousse', () => {
+    const states = [equipe('A', 20), equipe('B', 28), equipe('C', 27)];
+    const pushes = resolvePushChain(states, 'A', 20, 28);
+    expect(fins(pushes)).toEqual([['B', 27], ['C', 26]]);
+    expect(pushes[0].landing).toMatchObject({ bonusRoll: true, effects: [{ kind: 'oie', at: 27 }] });
+    const apres = pushedState(equipe('B', 28, { rollsUsedToday: 1 }), pushes[0].landing, false, TODAY, NOW);
+    expect(apres.bonusRolls).toBe(1);
+    // Le quota du jour est epuise, le lancer de l'oie reste permis.
+    expect(teamStatus(apres, TODAY, 1)).toBe('relance_oie');
+    expect(canRoll(apres, TODAY, 1)).toBe(true);
+  });
+
+  test('reculer sur un pont : elle passe en face, dont la question l\'attend', () => {
+    [[7, 6, 12], [24, 23, 30], [48, 47, 53]].forEach(([depart, pont, enFace]) => {
+      const [push] = resolvePushChain([equipe('A', 1), equipe('B', depart)], 'A', 1, depart);
+      expect(push).toMatchObject({ from: depart, to: pont, landing: { position: enFace, effects: [{ kind: 'pont', from: pont, to: enFace }] } });
+      expect(pushedState(equipe('B', depart), push.landing, true, TODAY, NOW)).toMatchObject({ position: enFace, questionPending: true });
+    });
+  });
+
+  test('le pont relance la chaine depuis la case d\'en face', () => {
+    // A arrive sur B en 24 ; B recule sur le pont 23 et passe en 30, d'ou C
+    // recule en 29, d'ou D recule en 28. E, en 22, n'est pas touchee : on ne
+    // s'arrete pas sur le pont.
+    const states = [equipe('A', 20), equipe('B', 24), equipe('C', 30), equipe('D', 29), equipe('E', 22)];
+    const pushes = resolvePushChain(states, 'A', 20, 24);
+    expect(pas(pushes)).toEqual([
+      { teamId: 'B', from: 24, to: 23, rang: 1, pushedBy: ['A'] },
+      { teamId: 'C', from: 30, to: 29, rang: 2, pushedBy: ['B'] },
+      { teamId: 'D', from: 29, to: 28, rang: 3, pushedBy: ['C'] },
+    ]);
+    expect(fins(pushes)).toEqual([['B', 30], ['C', 29], ['D', 28]]);
+  });
+
+  test('le pont ramene la chaine sur une equipe deja deplacee : elle n\'est pas repoussee', () => {
+    // A arrive en 25. B 25 -> 24, C 24 -> 23 -> pont -> 30, puis 30 ... 26
+    // reculent chacune d'une case ; H, de 26, recule en 25, ou est A, deja
+    // deplacee : la chaine s'arrete, H partage la case de A.
+    const states = [
+      equipe('A', 20), equipe('B', 25), equipe('C', 24),
+      equipe('D', 30), equipe('E', 29), equipe('F', 28), equipe('G', 27), equipe('H', 26),
+    ];
+    const pushes = resolvePushChain(states, 'A', 20, 25);
+    expect(fins(pushes)).toEqual([['B', 24], ['C', 30], ['D', 29], ['E', 28], ['F', 27], ['G', 26], ['H', 25]]);
+    expect(pushes.map((push) => push.rang)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    // F recule sur l'oie de la 27 et y gagne son lancer.
+    expect(pushes[4].landing.bonusRoll).toBe(true);
+    expect(pushes.some((push) => push.teamId === 'A')).toBe(false);
+  });
+
+  test('chaine double : les deux equipes subissent un effet (loge, puis oie)', () => {
+    // C purgeait la loge : poussee, elle en sort libre, et tombe sur l'oie.
+    const states = [
+      equipe('A', 15),
+      equipe('B', 20),
+      equipe('C', 19, { nextRollAllowedDay: addDays(TODAY, 2) }),
+    ];
+    const pushes = resolvePushChain(states, 'A', 15, 20);
+    expect(pushes.map((push) => push.landing.effects)).toEqual([
+      [{ kind: 'loge', at: 19 }],
+      [{ kind: 'oie', at: 18 }],
+    ]);
+    const b = pushedState(states[1], pushes[0].landing, false, TODAY, NOW);
+    const c = pushedState(states[2], pushes[1].landing, false, TODAY, NOW);
+    expect(teamStatus(b, TODAY, 1)).toBe('tour_passe');
+    expect(c).toMatchObject({ position: 18, bonusRolls: 1, nextRollAllowedDay: TODAY });
+    expect(teamStatus(c, TODAY, 1)).toBe('relance_oie');
+  });
+
+  test('poussee sur le puits occupe : elle y tombe, l\'occupante en sort, libre', () => {
+    const states = [equipe('A', 25), equipe('B', 32), equipe('C', 31, { inPuits: true, nextRollAllowedDay: addDays(TODAY, 4) })];
+    const pushes = resolvePushChain(states, 'A', 25, 32);
+    expect(pas(pushes)).toEqual([
+      { teamId: 'B', from: 32, to: 31, rang: 1, pushedBy: ['A'] },
+      { teamId: 'C', from: 31, to: 30, rang: 2, pushedBy: ['B'] },
+    ]);
+    expect(pushedState(states[1], pushes[0].landing, true, TODAY, NOW)).toMatchObject({ position: 31, inPuits: true });
+    const libre = pushedState(states[2], pushes[1].landing, false, TODAY, NOW);
+    expect(libre).toMatchObject({ position: 30, inPuits: false, nextRollAllowedDay: TODAY });
+    expect(rollRefusal(libre, TODAY, 1)).toBeNull();
+  });
+
+  test('poussee hors d\'une penalite sur une autre case speciale : la nouvelle penalite seule compte', () => {
+    // Tiree de la loge (19) vers l'oie (18) : libre, et un lancer offert.
+    const enLoge = equipe('B', 19, { nextRollAllowedDay: addDays(TODAY, 2) });
+    const surOie = pushedState(enLoge, resolvePushLanding(18), false, TODAY, NOW);
+    expect(surOie).toMatchObject({ position: 18, bonusRolls: 1, nextRollAllowedDay: TODAY });
+    // Le pont du 47 vers 53 pousse l'occupante de la 53 sur la prison, qui
+    // pousse a son tour l'equipe enfermee : celle-ci sort, l'autre entre.
+    const states = [
+      equipe('A', 40),
+      equipe('B', 48),
+      equipe('C', 53),
+      equipe('D', 52, { inPrison: true, nextRollAllowedDay: addDays(TODAY, 3) }),
+    ];
+    const pushes = resolvePushChain(states, 'A', 40, 48);
+    expect(fins(pushes)).toEqual([['B', 53], ['C', 52], ['D', 51]]);
+    expect(pushedState(states[2], pushes[1].landing, true, TODAY, NOW)).toMatchObject({ inPrison: true });
+    expect(pushedState(states[3], pushes[2].landing, true, TODAY, NOW)).toMatchObject({ inPrison: false, nextRollAllowedDay: TODAY });
+  });
+
+  test('tiree du puits par le recul, elle est libre aussitot (la case 30 est ordinaire)', () => {
     const auFond = equipe('B', 31, { inPuits: true, nextRollAllowedDay: addDays(TODAY, PUITS_SKIPPED_DAYS + 1) });
-    const libre = pushedState(auFond, 30, true, TODAY, NOW);
+    const libre = pushedState(auFond, resolvePushLanding(30), true, TODAY, NOW);
     expect(libre.position).toBe(30);
     expect(libre.inPuits).toBe(false);
     expect(libre.nextRollAllowedDay).toBe(TODAY);
@@ -631,28 +775,85 @@ describe('La case occupee : recul d\'une case, en chaine', () => {
 
   test('sortie de prison par le recul, elle est libre aussitot', () => {
     const enfermee = equipe('B', 52, { inPrison: true, nextRollAllowedDay: addDays(TODAY, 3) });
-    const libre = pushedState(enfermee, 51, false, TODAY, NOW);
+    const libre = pushedState(enfermee, resolvePushLanding(51), false, TODAY, NOW);
     expect(libre.inPrison).toBe(false);
     expect(rollRefusal(libre, TODAY, 1)).toBeNull();
   });
 
   test('quitter une oie fait perdre le lancer qu\'elle devait', () => {
     const surOie = equipe('B', 18, { bonusRolls: 1 });
-    expect(pushedState(surOie, 17, true, TODAY, NOW).bonusRolls).toBe(0);
+    expect(pushedState(surOie, resolvePushLanding(17), true, TODAY, NOW).bonusRolls).toBe(0);
+  });
+
+  test('l\'equipe qui recule doit repondre a la question de sa nouvelle case', () => {
+    const avant = equipe('B', 25, { questionPending: false });
+    const apres = pushedState(avant, resolvePushLanding(24), true, TODAY, NOW);
+    expect(apres.position).toBe(24);
+    expect(apres.questionPending).toBe(true);
+    expect(pushedState(avant, resolvePushLanding(24), false, TODAY, NOW).questionPending).toBe(false);
   });
 
   test('le quota, les compteurs et les essais manques ne bougent pas', () => {
     const avant = equipe('B', 40, { rollsUsedToday: 1, totalRolls: 7, wrongAnswers: 2, overshootCount: 1, hintedSquares: [14] });
-    const apres = pushedState(avant, 39, true, TODAY, NOW);
+    const apres = pushedState(avant, resolvePushLanding(39), true, TODAY, NOW);
     expect(apres).toMatchObject({ rollsUsedToday: 1, totalRolls: 7, wrongAnswers: 2, overshootCount: 1, hintedSquares: [14], version: avant.version });
   });
 
-  test('une equipe poussee sur le puits occupe en tire l\'occupante, sans y tomber', () => {
-    const states = [equipe('A', 25), equipe('B', 32), equipe('C', 31, { inPuits: true })];
-    expect(resolvePushChain(states, 'A', 25, 32)).toEqual([
-      { teamId: 'B', from: 32, to: 31, rang: 1, pushedBy: ['A'] },
-      { teamId: 'C', from: 31, to: 30, rang: 2, pushedBy: ['B'] },
+  // ---------- Terminaison ----------
+
+  /** Chaque equipe au plus une fois, l'arrivante jamais, et une chaine bornee. */
+  function verifierChaine(states: OieTeamState[], arrivingTeamId: string, from: number, to: number) {
+    const pushes = resolvePushChain(states, arrivingTeamId, from, to);
+    const ids = pushes.map((push) => push.teamId);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).not.toContain(arrivingTeamId);
+    expect(pushes.length).toBeLessThan(states.length);
+    pushes.forEach((push) => {
+      expect(push.to).toBe(push.from - 1);
+      expect(push.landing.position).toBeGreaterThanOrEqual(0);
+      expect(push.landing.position).toBeLessThan(FINISH_SQUARE);
+    });
+    return pushes;
+  }
+
+  test('plateau plein : la chaine termine, chaque equipe deplacee au plus une fois', () => {
+    // Une equipe sur chaque case de 1 a 62, l'arrivante partie de 0 : toutes
+    // les cases d'arrivee possibles.
+    for (let to = 1; to <= 62; to += 1) {
+      const states = [equipe('A', 0)];
+      for (let square = 1; square <= 62; square += 1) states.push(equipe(`t${square}`, square));
+      verifierChaine(states, 'A', 0, to);
+    }
+    // Vers 62 : t62 -> 61, t61 -> 60, t60 -> 59, t59 -> 58 puis 0, fin.
+    const states = [equipe('A', 50)];
+    for (let square = 1; square <= 62; square += 1) states.push(equipe(`t${square}`, square));
+    expect(fins(resolvePushChain(states, 'A', 50, 62))).toEqual([['t62', 61], ['t61', 60], ['t60', 59], ['t59', 0]]);
+    // De 20 vers 24 : t24 recule sur le pont 23 et passe en 30 ; t30 recule
+    // en 29, et ainsi de suite jusqu'a t25, qui recule en 24 : il n'y reste que
+    // A, deja deplacee, et la chaine s'arrete.
+    const plein = [equipe('A', 20)];
+    for (let square = 1; square <= 62; square += 1) if (square !== 20) plein.push(equipe(`t${square}`, square));
+    const pushes = verifierChaine(plein, 'A', 20, 24);
+    expect(fins(pushes)).toEqual([
+      ['t24', 30], ['t30', 29], ['t29', 28], ['t28', 27], ['t27', 26], ['t26', 25], ['t25', 24],
     ]);
+  });
+
+  test('plateaux tires au hasard : la chaine termine toujours', () => {
+    // Generateur deterministe (Park-Miller), pour que l'essai soit reproductible.
+    let graine = 12345;
+    const hasard = () => {
+      graine = (graine * 16807) % 2147483647;
+      return graine / 2147483647;
+    };
+    for (let essai = 0; essai < 500; essai += 1) {
+      const n = 2 + Math.floor(hasard() * 40);
+      const states: OieTeamState[] = [];
+      for (let i = 0; i < n; i += 1) states.push(equipe(`e${i}`, Math.floor(hasard() * 63)));
+      const from = states[0].position;
+      const to = resolveMove(from, 2 + Math.floor(hasard() * 11), 0).position;
+      verifierChaine(states, 'e0', from, to);
+    }
   });
 });
 
