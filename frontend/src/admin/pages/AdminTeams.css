@@ -84,6 +84,25 @@
   white-space: nowrap;
 }
 
+/* Un nom de chef long ne doit pas élargir le tableau au point de pousser le
+   bouton « Réinitialiser » hors de l'écran : coupé, nom complet en infobulle. */
+.teams-chef-name {
+  display: inline-block;
+  max-width: 5.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+/* 10em ne tient qu'entre 1366 et 1679 px. À 1280 px il fait déborder le
+   tableau de 60 px, et dès 1680 px de 40 px, quand Tournées, Indices et
+   Activité reviennent (mesuré avec « David Lefèvre-Dupont-Montagne »). */
+@media (min-width: 1366px) and (max-width: 1679px) {
+  .teams-chef-name {
+    max-width: 10em;
+  }
+}
+
 .teams-table .col-num {
   text-align: center;
   white-space: nowrap;
@@ -118,7 +137,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1599px) {
+@media (max-width: 1679px) {
   .teams-table .col-large {
     display: none;
   }

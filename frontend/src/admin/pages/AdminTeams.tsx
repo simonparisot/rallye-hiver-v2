@@ -364,7 +364,10 @@ const AdminTeams: React.FC = () => {
                         title={team.members.map((m: TeamMember) => m.displayName).join(', ')}
                       >
                         {team.members.length}
-                        <span className="team-muted"> · {chefDe(team)}</span>
+                        <span className="team-muted"> · </span>
+                        <span className="team-muted teams-chef-name" title={`Chef : ${chefDe(team)}`}>
+                          {chefDe(team)}
+                        </span>
                       </td>
                       <td>
                         <span className={`admin-badge ${team.hasPaid ? 'admin-badge--success' : 'admin-badge--error'}`}>
