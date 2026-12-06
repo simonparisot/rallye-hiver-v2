@@ -13,7 +13,6 @@ interface DailyAttempts {
 interface TeamProgressGrid {
   teamId: string;
   teamName: string;
-  hasPaid: boolean;
   memberCount: number;
   lastActivityAt: string | null;
   enigmaStatuses: boolean[]; // 20 enigmas
@@ -79,7 +78,6 @@ const AdminOverview: React.FC = () => {
       return {
         teamId: team.teamId,
         teamName: team.teamName,
-        hasPaid: team.hasPaid,
         memberCount: team.memberCount,
         lastActivityAt: team.lastActivityAt || null,
         enigmaStatuses,
@@ -96,12 +94,8 @@ const AdminOverview: React.FC = () => {
       if (a.completedParcoursCount !== b.completedParcoursCount) {
         return b.completedParcoursCount - a.completedParcoursCount;
       }
-      // If same progress, paid teams first
-      if (a.hasPaid !== b.hasPaid) return a.hasPaid ? -1 : 1;
-      // Then by activity
-      if (a.isInactive !== b.isInactive) return a.isInactive ? 1 : -1;
-      // Finally by member count
-      return b.memberCount - a.memberCount;
+      // If same progress, alphabetical by team name (never by payment status)
+      return a.teamName.localeCompare(b.teamName, 'fr', { sensitivity: 'base' });
     });
   };
 
@@ -182,7 +176,6 @@ const AdminOverview: React.FC = () => {
               <tr>
                 <th className="team-name-col">Équipe</th>
                 <th className="members-col">👥</th>
-                <th className="payment-col">💰</th>
                 <th className="enigmas-col" colSpan={20}>
                   <div className="header-label">Intrigues (1-20)</div>
                 </th>
@@ -206,13 +199,6 @@ const AdminOverview: React.FC = () => {
                     </div>
                   </td>
                   <td className="members-cell">{team.memberCount}</td>
-                  <td className="payment-cell">
-                    {team.hasPaid ? (
-                      <span className="paid-icon">✓</span>
-                    ) : (
-                      <span className="unpaid-icon">✗</span>
-                    )}
-                  </td>
 
                   {/* Enigmas status boxes (20) */}
                   {Array.from({ length: 20 }).map((_, index) => {

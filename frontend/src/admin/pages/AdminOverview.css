@@ -133,27 +133,25 @@
 .teams-progress-table th.team-name-col {
   text-align: left;
   padding-left: var(--spacing-md);
-  min-width: 150px;
   position: sticky;
   left: 0;
   background: var(--color-primary-blue);
   z-index: 11;
 }
 
-.teams-progress-table th.members-col,
-.teams-progress-table th.payment-col {
-  width: 35px;
-  position: sticky;
-  background: var(--color-primary-blue);
-  z-index: 11;
+/* En-têtes collants : ombre plutôt que bordure (cf. .team-name-cell) */
+.teams-progress-table th.team-name-col,
+.teams-progress-table th.members-col {
+  border-right: 0;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.2);
 }
 
 .teams-progress-table th.members-col {
+  width: 35px;
+  position: sticky;
   left: 150px;
-}
-
-.teams-progress-table th.payment-col {
-  left: 185px;
+  background: var(--color-primary-blue);
+  z-index: 11;
 }
 
 .teams-progress-table th.enigmas-col,
@@ -194,14 +192,25 @@
   border-right: 1px solid #f3f4f6;
 }
 
-.team-name-cell {
+/* Largeur fixe : la colonne 👥, collante, se cale sur `left: 150px` */
+.teams-progress-table th.team-name-col,
+.teams-progress-table td.team-name-cell {
+  box-sizing: border-box;
+  width: 150px;
+  min-width: 150px;
+  max-width: 150px;
+}
+
+.teams-progress-table td.team-name-cell {
   position: sticky;
   left: 0;
   background: white;
   text-align: left;
   padding-left: var(--spacing-md) !important;
   z-index: 9;
-  border-right: 2px solid var(--color-neutral-gray) !important;
+  /* Ombre plutôt que bordure : en border-collapse, la bordure ne suit pas la cellule collante */
+  border-right: 0 !important;
+  box-shadow: inset -2px 0 0 var(--color-neutral-gray);
 }
 
 .inactive-team .team-name-cell {
@@ -210,8 +219,14 @@
 
 .team-name-content {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: 2px var(--spacing-sm);
+}
+
+.team-name-content .team-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .inactive-badge {
@@ -231,34 +246,13 @@
   z-index: 9;
   font-weight: 600;
   color: var(--text-secondary);
+  /* Ombre plutôt que bordure : en border-collapse, la bordure ne suit pas la cellule collante */
+  border-right: 0 !important;
+  box-shadow: inset -2px 0 0 var(--color-neutral-gray);
 }
 
 .inactive-team .members-cell {
   background: #f3f4f6;
-}
-
-.payment-cell {
-  position: sticky;
-  left: 185px;
-  background: white;
-  z-index: 9;
-  border-right: 2px solid var(--color-neutral-gray) !important;
-}
-
-.inactive-team .payment-cell {
-  background: #f3f4f6;
-}
-
-.paid-icon {
-  color: #16a34a;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.unpaid-icon {
-  color: #dc2626;
-  font-size: 1rem;
-  font-weight: 700;
 }
 
 /* Status boxes (enigmas and parcours) */
@@ -356,24 +350,19 @@
     font-size: 0.55rem;
   }
 
-  .team-name-col {
-    min-width: 120px !important;
+  .teams-progress-table th.team-name-col,
+  .teams-progress-table td.team-name-cell {
+    width: 120px;
+    min-width: 120px;
+    max-width: 120px;
   }
 
   .members-cell {
     left: 120px !important;
   }
 
-  .payment-cell {
-    left: 155px !important;
-  }
-
   th.members-col {
     left: 120px !important;
-  }
-
-  th.payment-col {
-    left: 155px !important;
   }
 }
 
