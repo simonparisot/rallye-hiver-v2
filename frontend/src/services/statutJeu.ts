@@ -48,8 +48,8 @@ export function formaterLancement(iso: string): string {
   });
   const heure = date
     .toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
-    .replace(':', ' h ');
-  return `${jour} à ${heure}`;
+    .replace(':', '\u00a0h\u00a0');
+  return `${jour} à\u00a0${heure}`;
 }
 
 /** Les listes du joueur, qui changent du tout au tout au lancement. */
