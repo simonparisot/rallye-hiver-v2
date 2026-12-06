@@ -13,8 +13,10 @@
    — Le bleu de nuit (#26307A) porte l'action : boutons, liens.
    — La prune (#7A3E9D), violette et froide, est l'accent : grands titres,
      onglet actif, énigme tentée, en-têtes de fenêtre.
-   — Le jaune soleil d'hiver (#FFC94A) signale ce qui reste à faire, et
-     double l'ombre des cartouches.
+   — Le jaune citron d'un soleil d'hiver (#F5E04A) signale ce qui reste à
+     faire, et double l'ombre des cartouches. Il est volontairement plus
+     froid que le jaune de l'habillage officiel (ΔE2000 11) : passer d'un
+     habillage à l'autre ne doit pas laisser reconnaître la même couleur.
    — Le vert sapin (#1F6A50) dit le fait accompli, en retrait.
    — Le papier est une neige à peine crème (#FBF8F3), le papier en retrait
      prend une pointe de lavande.
@@ -66,9 +68,9 @@
   --theatre-tragedie-texte: #66318A;
   /* Aplats portant du texte blanc : 11,2:1. */
   --theatre-tragedie-fonce: #522670;
-  --theatre-dorure: #FFC94A;         /* soleil d'hiver : ce qui reste à faire */
-  --theatre-dorure-claire: #FFE7A8;
-  --theatre-dorure-encre: #5C3F00;   /* texte lisible sur le jaune */
+  --theatre-dorure: #F5E04A;         /* soleil d'hiver, citron : ce qui reste à faire */
+  --theatre-dorure-claire: #F9F1B0;
+  --theatre-dorure-encre: #3F4200;   /* brun-olive, texte lisible sur le jaune */
 
   /* --- Le papier et l'encre --- */
   --theatre-salle: #1C1D45;          /* l'encre, nuit indigo */
@@ -142,7 +144,7 @@
   --fond-couleur: var(--theatre-programme);
   --fond-image:
     radial-gradient(ellipse 900px 520px at 10% -8%, rgba(122, 62, 157, .08), transparent 62%),
-    radial-gradient(ellipse 900px 520px at 90% -8%, rgba(255, 201, 74, .12), transparent 62%);
+    radial-gradient(ellipse 900px 520px at 90% -8%, rgba(245, 224, 74, .14), transparent 62%);
   --fond-taille: auto;
   --fond-repetition: no-repeat;
 
