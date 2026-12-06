@@ -356,7 +356,6 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
                 <div className="info-box">
                   <p>
                     Pour participer au Rallye d'Hiver, vous devez rejoindre ou créer {v.equipe.un}.
-                    <br />
                     Une fois dans {v.equipe.un} et après avoir réglé les frais d'inscription (29 € par {v.equipe.singulier}), vous pourrez accéder aux {v.enigme.pluriel} et aux {v.parcours.pluriel} !
                   </p>
                 </div>
