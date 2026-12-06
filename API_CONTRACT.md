@@ -1,7 +1,7 @@
 # API Contract
 
 **Last updated by**: backend agent
-**Last updated**: 2026-11-29
+**Last updated**: 2026-12-06
 **Base URL**: `https://rpg0alko8b.execute-api.eu-west-1.amazonaws.com/prod`
 
 ---
@@ -2792,6 +2792,7 @@ L'opération est tracée dans le journal du plateau.
 
 | Date | Endpoint | Change | Type | Impact |
 |------|----------|--------|------|--------|
+| 2026-12-06 | GET /admin/stats/password-attempts-timeline, GET /admin/stats/overview | Les tentatives sur les préliminaires comptent de nouveau, comme les autres, dans le graphique des tentatives et dans `totalAttempts` / `successfulAttempts` de la vue d'ensemble (seules les équipes de test restent exclues). `totalEnigmas` exclut toujours les préliminaires. Les Scans sont paginés (`LastEvaluatedKey`) : plus de troncature à 1 Mo | Bug Fix | Aucun changement de forme ; les comptes de tentatives augmentent. Score, progression, grille, difficulté et classement inchangés (préliminaires toujours exclues) |
 | 2026-11-29 | POST /admin/teams/{teamId}/reset, GET /admin/teams, GET /admin/teams/{teamId} | Nouvelle route de réinitialisation d'une équipe (progression, tournées, indices, tentatives, plateau de l'oie, compteurs ; garde paiement et membres), événement de la fonction `adminTeams` (448 → 451 ressources) ; droit IAM `dynamodb:BatchWriteItem` ajouté. Les listes d'équipes admin renvoient en plus `completedParcoursCount` et `hintsRequestedCount`, calculés sur des lectures déjà faites. Page admin « Équipes » en tableau dense avec bouton « Réinitialiser » | Feature | Additif. Irréversible côté données : la confirmation de l'admin rappelle ce qui est effacé et conservé |
 | 2026-11-29 | POST /oie/roll | Case occupée : l'équipe qui recule subit l'effet de sa case d'arrivée, comme après un lancer (loge, puits, prison, répétition, oie, pont) ; après un pont, la chaîne repart de la case d'en face ; chaque équipe est déplacée au plus une fois par lancer | Feature | Forme de la réponse inchangée ; `releases` contient, après chaque phrase de recul, la phrase de l'effet subi s'il y en a un ; nouveaux événements `case_speciale` avec `detail: { effect, dislodgedBy, rang }` ; `detail` des reculs gagne `position` (case où l'équipe finit) |
 | 2026-11-13 | DELETE /admin/enigmas/{enigmaId}, DELETE /enigmas/{enigmaId} | Suppression d'intrigue retirée, seule la dépublication est possible (`isActive: false` via `PUT /admin/enigmas/{enigmaId}`). Les deux routes DELETE et la fonction `deleteEnigma` disparaissent ; le préflight CORS de `/admin/enigmas/{enigmaId}` annonce de nouveau `OPTIONS,PUT`. Le bouton « Supprimer l'intrigue » et `adminEnigmasAPI.delete` sont retirés de l'admin | **Breaking** | Un DELETE sur ces chemins n'a plus de route (403 d'API Gateway). Supprimer une intrigue résolue faussait compteurs, classement et accès aux tournées ; dépubliée, elle disparaît pour les équipes et les résultats acquis restent cohérents (DECISIONS.md) |

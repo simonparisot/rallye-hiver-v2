@@ -1,8 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
-import { dynamoDb, PASSWORD_ATTEMPTS_TABLE, getAllEnigmasForAdmin } from '../../../utils/dynamodb';
-import { idsPreliminaires, sansPreliminaires } from '../../../utils/gamePhase';
+import { dynamoDb, PASSWORD_ATTEMPTS_TABLE } from '../../../utils/dynamodb';
 import { getTestTeamIds, excludeTestTeamRows } from '../../../utils/testTeams';
 import { ScanCommand } from '@aws-sdk/lib-dynamodb';
 
@@ -12,7 +11,12 @@ import { ScanCommand } from '@aws-sdk/lib-dynamodb';
  * Highly optimized endpoint for password attempts timeline chart
  * Returns daily counts of password attempts (correct and incorrect) over the last 30 days
  *
- * Performance: Single DynamoDB Scan with FilterExpression for time range
+ * Performance: DynamoDB Scan with FilterExpression for time range, paginated
+ * (LastEvaluatedKey) so that every attempt is read, not only the first 1 MB page.
+ *
+ * Toutes les tentatives comptent, y compris celles sur les préliminaires : ce
+ * sont des tentatives comme les autres. Seules les équipes de test sont exclues.
+ * (Les préliminaires restent exclues du score et de la progression, utils/gamePhase.)
  */
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -30,23 +34,28 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const cutoffTimestamp = thirtyDaysAgo.toISOString();
 
-    // Fetch all password attempts from the last 30 days
-    const result = await dynamoDb.send(
-      new ScanCommand({
-        TableName: PASSWORD_ATTEMPTS_TABLE,
-        FilterExpression: 'attemptedAt >= :cutoff',
-        ExpressionAttributeValues: {
-          ':cutoff': cutoffTimestamp,
-        },
-      })
-    );
+    // Fetch all password attempts from the last 30 days (every page of the Scan)
+    const items: any[] = [];
+    let exclusiveStartKey: Record<string, any> | undefined;
+    do {
+      const page = await dynamoDb.send(
+        new ScanCommand({
+          TableName: PASSWORD_ATTEMPTS_TABLE,
+          FilterExpression: 'attemptedAt >= :cutoff',
+          ExpressionAttributeValues: {
+            ':cutoff': cutoffTimestamp,
+          },
+          ExclusiveStartKey: exclusiveStartKey,
+        })
+      );
+      items.push(...(page.Items || []));
+      exclusiveStartKey = page.LastEvaluatedKey;
+    } while (exclusiveStartKey);
 
-    // Automated test traffic would show up as activity peaks on the chart
+    // Automated test traffic would show up as activity peaks on the chart.
+    // Les tentatives sur les préliminaires, elles, comptent comme les autres.
     const testTeamIds = await getTestTeamIds();
-    // Les préliminaires ne comptent pas dans les statistiques (utils/gamePhase) ;
-    // leurs tentatives restent dans le journal (/admin/attempts).
-    const preliminaires = idsPreliminaires(await getAllEnigmasForAdmin());
-    const attempts = sansPreliminaires(excludeTestTeamRows(result.Items || [], testTeamIds), preliminaires);
+    const attempts = excludeTestTeamRows(items, testTeamIds);
 
     // Group attempts by day
     // Map structure: "YYYY-MM-DD" -> { correct: number, incorrect: number, total: number }

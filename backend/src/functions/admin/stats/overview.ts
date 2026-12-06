@@ -1,7 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
-import { getAllTeams, getAllEnigmasForAdmin, getAllParcours } from '../../../utils/dynamodb';
-import { idsPreliminaires, sansPreliminaires, estPreliminaire } from '../../../utils/gamePhase';
-import { dynamoDb, USERS_TABLE, PASSWORD_ATTEMPTS_TABLE } from '../../../utils/dynamodb';
+import { getAllEnigmasForAdmin, getAllParcours } from '../../../utils/dynamodb';
+import { estPreliminaire } from '../../../utils/gamePhase';
+import { dynamoDb, TEAMS_TABLE, USERS_TABLE, PASSWORD_ATTEMPTS_TABLE } from '../../../utils/dynamodb';
 import { isTestTeam, excludeTestTeams, excludeTestTeamRows } from '../../../utils/testTeams';
 import { ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
@@ -23,8 +23,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     await requireAdmin(userId);
 
     // Get all teams
-    const teamsResult = await getAllTeams(10000); // Get all teams with high limit
-    const allTeams = teamsResult.items || [];
+    const allTeams = await scanAll(TEAMS_TABLE);
 
     // Test teams are automation, not participants: they must not be counted in
     // any of the figures shown on the dashboard (teams, players, attempts)
@@ -34,17 +33,11 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     const teams = excludeTestTeams(allTeams);
 
     // Get all users (to count total players)
-    const usersResult = await dynamoDb.send(
-      new ScanCommand({
-        TableName: USERS_TABLE,
-      })
-    );
-    const users = excludeTestTeamRows(usersResult.Items || [], testTeamIds);
+    const users = excludeTestTeamRows(await scanAll(USERS_TABLE), testTeamIds);
 
-    // Get all enigmas. Les préliminaires ne comptent pas (utils/gamePhase) :
-    // ni dans le nombre d'intrigues, ni dans les tentatives.
+    // Get all enigmas. Les préliminaires ne comptent pas dans le nombre
+    // d'intrigues du jeu (utils/gamePhase).
     const toutesLesEnigmes = await getAllEnigmasForAdmin();
-    const preliminaires = idsPreliminaires(toutesLesEnigmes);
     const enigmas = toutesLesEnigmes.filter((e: any) => e.isActive === true && !estPreliminaire(e));
 
     // Get all parcours
@@ -53,13 +46,10 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     // Count teams with payment
     const teamsWithPayment = teams.filter((team: any) => team.hasPaid).length;
 
-    // Get all password attempts
-    const attemptsResult = await dynamoDb.send(
-      new ScanCommand({
-        TableName: PASSWORD_ATTEMPTS_TABLE,
-      })
-    );
-    const attempts = sansPreliminaires(excludeTestTeamRows(attemptsResult.Items || [], testTeamIds), preliminaires);
+    // Get all password attempts. Celles sur les préliminaires comptent comme les
+    // autres (même règle que le graphique password-attempts-timeline) ; seules
+    // les équipes de test sont exclues.
+    const attempts = excludeTestTeamRows(await scanAll(PASSWORD_ATTEMPTS_TABLE), testTeamIds);
     const totalAttempts = attempts.length;
     const successfulAttempts = attempts.filter((attempt: any) => attempt.success).length;
 
@@ -82,3 +72,17 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     return error(err.message || 'Failed to fetch admin stats', 500);
   }
 };
+
+/** Scan d'une table entière, page par page (LastEvaluatedKey). */
+async function scanAll(tableName: string): Promise<any[]> {
+  const items: any[] = [];
+  let exclusiveStartKey: Record<string, any> | undefined;
+  do {
+    const page = await dynamoDb.send(
+      new ScanCommand({ TableName: tableName, ExclusiveStartKey: exclusiveStartKey })
+    );
+    items.push(...(page.Items || []));
+    exclusiveStartKey = page.LastEvaluatedKey;
+  } while (exclusiveStartKey);
+  return items;
+}
