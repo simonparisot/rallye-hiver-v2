@@ -34,8 +34,11 @@ hint-requests, parcours-attempts, oie-board, oie-team-state, oie-events.
   vaut « sans équipe » partout (`backend/src/utils/equipeDuCompte.ts`) :
   `/auth/me` et `/auth/login` renvoient `teamId: null` et `role: null`, le
   compte peut créer ou rejoindre une équipe, et les listes d'administration
-  le classent « sans équipe ». La valeur n'est pas effacée en base ; elle est
-  remplacée quand le compte crée ou rejoint une équipe.
+  le classent « sans équipe ».
+- Au passage à 2027, `teamId` et `role` sont retirés (REMOVE) de tous les
+  comptes par `backend/scripts/detacher-comptes-des-equipes.ts` : ces deux
+  attributs peuvent donc être absents. `/auth/me` et `/auth/login` renvoient
+  alors `teamId: null` et `role: null`.
 - Toute lecture de l'équipe faite pour ce contrôle est fortement cohérente
   (`getTeamById(id, { consistentRead: true })`).
 

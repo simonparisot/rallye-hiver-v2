@@ -377,10 +377,17 @@ l'API (`rpg0alko8b`) et l'URL du webhook Stripe ne changent pas.
   l'ancienne intacte, hors pile. Les tables 2026 deviennent l'archive.
 - `users` commune : les 360 comptes existants se connectent sans rien refaire.
   La renommer aurait coupé leur accès (« User not found in database »).
-- Le `teamId` d'un compte qui pointe vers une équipe 2026 est traité comme
-  « sans équipe » (lecture tolérante, `src/utils/equipeDuCompte.ts`), sans
-  écriture de masse en production. Rangement facultatif :
-  `backend/scripts/nettoyer-equipes-orphelines.mjs` (lecture seule par défaut).
+- « Garder les inscrits de l'année dernière, mais pas les équipes, et aucun
+  lien avec une quelconque équipe » (Simon, 2026-12-06) : après le
+  déploiement backend et avant l'ouverture, `teamId` et `role` sont
+  RETIRÉS de chaque compte par
+  `backend/scripts/detacher-comptes-des-equipes.ts` (étape obligatoire,
+  export JSON de `users` avant écriture). En défense, le backend traite
+  toujours un `teamId` dont l'équipe est absente comme « sans équipe »
+  (`src/utils/equipeDuCompte.ts`).
+- Le webhook Stripe ne crée plus d'équipe fantôme : la mise à jour de
+  l'équipe payée exige `attribute_exists(teamId)` ; un paiement pour une
+  équipe absente est journalisé et acquitté (200) sans réessai.
 - L'environnement de test garde ses noms (`rallye-hiver-backend-test-<nom>`) :
   le contenu saisi par l'orga y reste en place.
 

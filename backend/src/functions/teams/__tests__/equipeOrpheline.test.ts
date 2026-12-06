@@ -128,6 +128,17 @@ describe('GET /auth/me et POST /auth/login', () => {
     expect(corps(reponse)).toMatchObject({ userId: 'ancien', teamId: null, role: null });
   });
 
+  test('compte détaché (attributs teamId et role absents) : null, pas une clé manquante', async () => {
+    comptes.detache = { userId: 'detache', email: 'd@x.fr', displayName: 'D' };
+    const reponse = await moi(evenement('detache'));
+    expect(reponse.statusCode).toBe(200);
+    const json = corps(reponse);
+    expect(json).toHaveProperty('teamId', null);
+    expect(json).toHaveProperty('role', null);
+    const creation = await creer(evenement('detache', { body: JSON.stringify({ teamName: 'Neuve' }) }));
+    expect(creation.statusCode).toBe(201);
+  });
+
   test('équipe présente : teamId et rôle inchangés', async () => {
     const reponse = await moi(evenement('chef'));
     expect(corps(reponse)).toMatchObject({ teamId: 'equipe-ok', role: 'leader' });

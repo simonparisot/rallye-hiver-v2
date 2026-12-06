@@ -49,8 +49,9 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         userId: user.userId,
         email: user.email,
         displayName: user.displayName,
-        teamId: user.teamId,
-        role: user.role,
+        // Attributs absents une fois le compte détaché (scripts/detacher-comptes-des-equipes.ts).
+        teamId: user.teamId ?? null,
+        role: user.role ?? null,
       },
     });
   } catch (error: any) {

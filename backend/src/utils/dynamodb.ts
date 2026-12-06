@@ -116,7 +116,11 @@ export async function createTeam(team: any) {
   return team;
 }
 
-export async function updateTeam(teamId: string, updates: any) {
+/**
+ * `mustExist` : refuse (ConditionalCheckFailedException) de créer l'équipe si
+ * elle est absente. Sans lui, UpdateItem crée la ligne manquante.
+ */
+export async function updateTeam(teamId: string, updates: any, options: { mustExist?: boolean } = {}) {
   const updateExpressions: string[] = [];
   const expressionAttributeNames: Record<string, string> = {};
   const expressionAttributeValues: Record<string, any> = {};
@@ -134,6 +138,7 @@ export async function updateTeam(teamId: string, updates: any) {
       TableName: TEAMS_TABLE,
       Key: { teamId },
       UpdateExpression: `SET ${updateExpressions.join(', ')}`,
+      ...(options.mustExist ? { ConditionExpression: 'attribute_exists(teamId)' } : {}),
       ExpressionAttributeNames: expressionAttributeNames,
       ExpressionAttributeValues: expressionAttributeValues,
       ReturnValues: 'ALL_NEW',

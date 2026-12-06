@@ -52,46 +52,70 @@ concerné : ses tables gardent leurs noms.
 - Les variables `*_TABLE` des lambdas et les ARN de la politique IAM suivent
   (elles dérivent toutes de `provider.environment`).
 
-## 3. Les comptes 2026 en 2027
+## 3. Après le déploiement backend, avant l'ouverture : détacher les comptes (OBLIGATOIRE)
 
-Chaque compte garde dans `users` le `teamId` de son équipe 2026, absente de
-`rallye-hiver-backend-2027-teams`. Le backend traite ce teamId orphelin comme
-« sans équipe » (`src/utils/equipeDuCompte.ts`) : `/auth/me` et `/auth/login`
-renvoient `teamId: null`, le joueur peut créer ou rejoindre une équipe, et
-l'administration le compte « sans équipe ». Rien n'est écrit en base.
+Décision de Simon (2026-12-06) : « garder les inscrits de l'année dernière,
+mais pas les équipes, et aucun lien avec une quelconque équipe ». Les comptes
+restent (table `users` commune) ; tout lien vers une équipe est effacé en
+base. Le script retire `teamId` et `role` (et, par prudence, `pendingTeamId`,
+`requestedTeamId`, `pendingRequests`, `hasPaid`, `joinedAt`, `teamName` s'ils
+existaient) de CHAQUE compte, que l'équipe existe ou non. Il ne lit pas la
+table des équipes et ne touche à aucun autre attribut (userId, email,
+displayName, cognitoSub, isAdmin, createdAt, updatedAt).
 
-Rangement facultatif, plus tard, lecture seule par défaut :
+À lancer **juste après le déploiement du backend et avant d'ouvrir le site
+2027** (création d'équipes) : lancé plus tard, il détacherait aussi les
+joueurs de leurs équipes 2027.
 
 ```bash
-node scripts/nettoyer-equipes-orphelines.mjs prod                                # liste
-node scripts/nettoyer-equipes-orphelines.mjs prod --appliquer --oui-production   # efface
+cd backend
+# 1. À blanc : nombre de comptes concernés par attribut (360 / teamId 360 / role 360 au 2026-12-06)
+npx tsx scripts/detacher-comptes-des-equipes.ts prod
+# 2. Écriture : exporte d'abord toute la table users dans
+#    ~/rallye-sauvegardes/rallye-hiver-backend-users-<horodatage>.json
+#    (ou --export-dir <dossier>), puis REMOVE conditionnel compte par compte
+npx tsx scripts/detacher-comptes-des-equipes.ts prod --appliquer --oui-production
+# 3. Vérification : relancer à blanc, on attend 0 compte concerné
+npx tsx scripts/detacher-comptes-des-equipes.ts prod
 ```
+
+Le script est idempotent (un second passage ne modifie rien) et chaque
+écriture est conditionnelle (`attribute_exists(userId)` et teamId inchangé
+depuis la lecture). Le fichier d'export contient des données personnelles :
+le garder hors du dépôt, et le supprimer une fois la saison lancée.
+Retour arrière : réécrire les `items` de l'export (PutItem compte par compte),
+ou restaurer la sauvegarde à la demande de l'étape 1.
+
+En défense, le backend traite de toute façon un teamId qui désigne une
+équipe absente comme « sans équipe » (`src/utils/equipeDuCompte.ts`), et
+`/auth/me` comme `/auth/login` renvoient `teamId: null` et `role: null`
+quand les attributs sont absents.
+
+Ne pas lancer `--appliquer` sur `test` sans le vouloir : cela détacherait les
+comptes de test de leurs équipes de test.
+
+(`scripts/nettoyer-equipes-orphelines.mjs` ne traite que les teamId
+orphelins ; il est remplacé ici par le détachement complet.)
 
 ## 4. Contenu 2027
 
 Après le déploiement, les tables de contenu sont vides.
 
-1. Plateau du jeu de l'oie (une seule ligne, `oie-board`) :
+1. Intrigues, tournées, plateau du jeu de l'oie et PDF : recopiés depuis
+   l'environnement de test par `scripts/copier-contenu-vers-prod.mjs`
+   (branche `chore/prep-prod-2027`). Il **conserve les identifiants** (rien à
+   remapper : `requiredEnigmaIds`, `enigmaId` du plateau), vise
+   `rallye-hiver-backend-2027-*` par défaut, simule par défaut et refuse
+   d'écrire dans une table cible non vide :
 
    ```bash
-   node scripts/seed-oie-board.js --dry-run --file scripts/oie-board-2027.json
-   node scripts/seed-oie-board.js --profile rallye \
-     --table rallye-hiver-backend-2027-oie-board --file scripts/oie-board-2027.json
+   node scripts/copier-contenu-vers-prod.mjs            # simulation
+   node scripts/copier-contenu-vers-prod.mjs --ecrire   # écriture
    ```
 
-2. Énigmes, parcours, PDF, avec `scripts/importer-contenu.mjs`. Son
-   environnement `prod` vise `rallye-hiver-backend-2027-*` (jamais `users`,
-   jamais les tables 2026) et le seau `rallyehiver-enigmas`. Les écritures
-   demandent `--oui-production` :
-
-   ```bash
-   node scripts/importer-contenu.mjs prod --dossier <contenu-2027> --verifier
-   node scripts/importer-contenu.mjs prod --dossier <contenu-2027> --importer --oui-production
-   ```
-
-   `--vider` est inutile sur des tables neuves. L'import rebranche le plateau
-   de l'oie sur sa nouvelle énigme et affiche l'`OIE_ENIGMA_ID` à reporter
-   dans `scripts/deploy-frontend.sh`.
+2. **`scripts/importer-contenu.mjs` ne sert PAS à l'import 2027** : il part
+   d'un dossier, tire de nouveaux identifiants et ne connaît que
+   l'environnement de test.
 
 3. Si l'on passe un jour au mode `queue` pour les indices, le worker vise
    les tables 2027 avec

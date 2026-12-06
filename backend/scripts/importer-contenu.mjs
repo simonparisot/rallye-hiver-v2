@@ -2,10 +2,14 @@
 /**
  * Remplace le contenu de jeu d'un environnement par celui d'un dossier.
  *
+ * NE SERT PAS à l'import du contenu 2027 en production. Ce script crée de
+ * nouveaux identifiants d'énigmes et de parcours à chaque import ; la
+ * production 2027 reçoit le contenu de test par
+ * `copier-contenu-vers-prod.mjs` (branche chore/prep-prod-2027), qui conserve
+ * les identifiants. Ce script ne connaît que l'environnement de test.
+ *
  *   node backend/scripts/importer-contenu.mjs test --dossier content --verifier
  *   node backend/scripts/importer-contenu.mjs test --dossier content --vider --importer
- *   node backend/scripts/importer-contenu.mjs prod --dossier content --verifier
- *   node backend/scripts/importer-contenu.mjs prod --dossier content --importer --oui-production
  *
  * Le dossier suit une convention de nommage, et rien d'autre :
  *
@@ -50,24 +54,12 @@ const ENVIRONNEMENTS = {
     region: 'eu-west-1',
     prefixe: 'rallye-hiver-backend-test',
     bucket: 'rallyehiver-enigmas-test',
-    // Le préfixe que produit le backend lui-même : generatePresignedUrl.ts
-    // porte « 2025 » en dur, quelle que soit l'édition. On s'aligne plutôt
-    // que d'inventer un second rangement dans le même seau.
+    // Le dossier où le backend de test range lui-même les énoncés
+    // (generatePresignedUrl.ts : S3_ENIGMAS_PREFIX, « 2025 » par défaut, le
+    // rangement historique des éditions 2025 et 2026). Seule la production
+    // 2027 le règle autrement (« 2027 »). On s'aligne plutôt que d'inventer
+    // un second rangement dans le même seau.
     prefixeS3: '2025',
-  },
-  // Production, édition 2027. Les tables de jeu portent le millésime
-  // (custom.edition de backend/serverless.yml) ; ce script ne touche jamais à
-  // la table `users`, commune à toutes les éditions. Les tables sans
-  // millésime (rallye-hiver-backend-teams, ...) sont l'archive 2026 : elles ne
-  // sont plus dans la pile et ce script ne doit pas les viser.
-  prod: {
-    profil: 'rallye',
-    region: 'eu-west-1',
-    prefixe: 'rallye-hiver-backend-2027',
-    bucket: 'rallyehiver-enigmas',
-    prefixeS3: '2025',
-    // --vider et --importer exigent en plus --oui-production.
-    confirmation: '--oui-production',
   },
 };
 
@@ -253,11 +245,6 @@ async function principal() {
   const importer = args.includes('--importer');
   if (!verifier && !vider && !importer) {
     console.error('Rien à faire : précisez --verifier, --vider ou --importer.');
-    process.exit(1);
-  }
-
-  if (env.confirmation && (vider || importer) && !args.includes(env.confirmation)) {
-    console.error(`Écriture en ${nomEnv} : ajoutez ${env.confirmation} pour confirmer (tables ${env.prefixe}-*).`);
     process.exit(1);
   }
 

@@ -5,6 +5,11 @@
  *   node backend/scripts/nettoyer-equipes-orphelines.mjs prod
  *   node backend/scripts/nettoyer-equipes-orphelines.mjs prod --appliquer --oui-production
  *
+ * Pour le passage à 2027, c'est detacher-comptes-des-equipes.ts qui sert
+ * (étape obligatoire, voir DEPLOIEMENT-EDITION.md) : il retire tout lien
+ * d'équipe de TOUS les comptes. Ce script-ci ne traite que les teamId
+ * orphelins, et peut servir en cours de saison.
+ *
  * La table `users` est commune à toutes les éditions, la table des équipes
  * non (`rallye-hiver-backend-<édition>-teams`). Un compte inscrit en 2026
  * garde donc, en 2027, le teamId d'une équipe absente de la table 2027.
