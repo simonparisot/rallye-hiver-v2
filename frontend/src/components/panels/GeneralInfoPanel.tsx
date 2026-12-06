@@ -23,7 +23,7 @@ const GeneralInfoPanel: React.FC<GeneralInfoPanelProps> = ({ isExpanded, isCompa
           <div className="info-expanded">
             <section className="info-section">
               <p>
-                Chaque année depuis presque 60 ans, le Rallye d'Hiver vous propose de découvrir un Paris pittoresque à travers le prisme d'une thématique particulière (précédemment la Musique, l'eau, les dames…).
+                Chaque année depuis plus de 60 ans, le Rallye d'Hiver vous propose de découvrir un Paris pittoresque à travers le prisme d'une thématique particulière (précédemment la Musique, l'eau, les dames…).
               </p>
               <p>
                 En pratique, des équipes de 2 à 7 personnes ont les trois mois d'hiver pour résoudre une vingtaine {edition.vocabulaire.enigme.dePluriel} qui les conduisent sur des lieux en rapport avec le thème du Rallye. Là, les équipes doivent répondre à un questionnaire qui guide leur découverte du lieu. C'est l'occasion de se cultiver en s'amusant, et d'occuper les longues soirées d'hiver et les weekend brumeux !
