@@ -1,24 +1,23 @@
 /**
  * Ramène vers le domaine nu les adresses héritées.
  *
- * rallyehiver.fr sert le site vitrine ; trois anciens noms y conduisent :
+ * rallyehiver.fr sert le jeu de l'édition en cours (2027) ; trois anciens
+ * noms y conduisent :
  *
- *   www       — les deux noms étaient servis par la même distribution, mais
- *               l'API ne déclare qu'une seule origine CORS : un visiteur
- *               arrivant par « www » voyait ses appels bloqués.
- *   home      — le site vitrine vivait sur ce sous-domaine avant de prendre
- *               la racine.
- *   archives  — servait le même contenu que « home » ; la liste des éditions
- *               passées est désormais une page du site vitrine.
+ *   www       — même chemin, domaine nu : l'API ne déclare qu'une seule
+ *               origine CORS, un visiteur arrivant par « www » verrait ses
+ *               appels bloqués.
+ *   home      — ancien sous-domaine du site vitrine : vers l'accueil.
+ *   archives  — la page editions.html du site vitrine n'existe plus depuis
+ *               que le jeu occupe le domaine nu : vers l'accueil.
  *
  * La redirection a lieu en viewer-request, avant le cache. Toute autre requête
- * poursuit son chemin inchangée — en particulier 2026.rallyehiver.fr, qui sert
- * l'application de jeu.
+ * poursuit son chemin inchangée, en particulier rallyehiver.fr lui-même.
  */
 var DESTINATIONS = {
   'www.rallyehiver.fr': null,               // même chemin, domaine nu
-  'home.rallyehiver.fr': '/',               // l'accueil a changé de place
-  'archives.rallyehiver.fr': '/editions.html'
+  'home.rallyehiver.fr': '/',
+  'archives.rallyehiver.fr': '/'
 };
 
 function handler(event) {

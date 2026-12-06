@@ -64,6 +64,11 @@ provider:
     # via l'abonnement Claude du commanditaire. Le defaut vaut pour les stages
     # ou le parametre n'existe pas.
     HINT_PROVIDER: ${ssm:/rallye-hiver/${self:provider.stage}/hint-provider, 'anthropic'}
+    # Seau des énoncés PDF, en dur : une variable de shell ne doit pas pouvoir
+    # faire dériver la production.
+    S3_ENIGMAS_BUCKET: rallyehiver-enigmas
+    # Dossier des énoncés de l'édition 2027 : ceux de 2026 restent sous 2025/.
+    S3_ENIGMAS_PREFIX: '2027'
   iam:
     role:
       statements:

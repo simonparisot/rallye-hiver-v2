@@ -9,7 +9,10 @@ const s3Client = new S3Client({ region: 'eu-west-1' });
 // Le bucket dépend de l'environnement (test, bacs à sable). Sans la variable,
 // on retombe sur celui de la production, seul cas où elle n'est pas définie.
 const BUCKET_NAME = process.env.S3_ENIGMAS_BUCKET || 'rallyehiver-enigmas';
-const YEAR = '2025';
+// Dossier des énoncés dans le seau. « 2025 » est le rangement historique
+// (éditions 2025 et 2026, test compris) ; la production 2027 le règle à
+// « 2027 » pour ne pas mêler ses énoncés à ceux de l'archive.
+const YEAR = process.env.S3_ENIGMAS_PREFIX || '2025';
 
 /**
  * Generate presigned URL for PDF upload
