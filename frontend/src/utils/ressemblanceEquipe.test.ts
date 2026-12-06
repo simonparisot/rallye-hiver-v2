@@ -1,4 +1,4 @@
-import { distanceLevenshtein, equipesProches, nomsProches, normaliserNom } from './ressemblanceEquipe';
+import { cleDuNom, distanceLevenshtein, equipesProches, nomsProches, normaliserNom } from './ressemblanceEquipe';
 
 /** Les noms d'équipes présents en production le 6 décembre 2026. */
 const NOMS_PROD = [
@@ -21,7 +21,14 @@ describe('normaliserNom', () => {
     ['Mal comprenants', 'malcomprenant'],
     ['Malcomprenants', 'malcomprenant'],
     ['Le club des cinq', 'clubdecinq'],
-    ["L'Équipe d'été !", 'equipedete'],
+    ["L'Équipe d'été !", 'ete'],
+    ['Les amis de Lucie', 'lucie'],
+    ['Équipe Martin', 'martin'],
+    ['Team Rocket', 'rocket'],
+    ['Équipe', 'equipe'],
+    ['LES MALCOMPRENANTS !', 'malcomprenant'],
+    ['Les mal-comprenants', 'malcomprenant'],
+    ['malcomprenants 2027', 'malcomprenant'],
     ['The Avengers', 'avenger'],
     ['WHOAREYOU', 'whoareyou'],
     ['City Zen', 'cityzen'],
@@ -31,6 +38,19 @@ describe('normaliserNom', () => {
     ['  !!  ', ''],
   ])('%s → %s', (nom, attendu) => {
     expect(normaliserNom(nom)).toBe(attendu);
+  });
+});
+
+describe('cleDuNom : marqueurs', () => {
+  test.each([
+    ['Équipe 1', { lettres: 'equipe', marqueurs: '1' }],
+    ['Rallye 12', { lettres: 'rallye', marqueurs: '12' }],
+    ['Team A', { lettres: 'team', marqueurs: 'a' }],
+    ['malcomprenants 2027', { lettres: 'malcomprenant', marqueurs: '2027' }],
+    ['2027', { lettres: '', marqueurs: '2027' }],
+    ['Les Bretzels', { lettres: 'bretzel', marqueurs: '' }],
+  ])('%s', (nom, attendu) => {
+    expect(cleDuNom(nom)).toEqual(attendu);
   });
 });
 
@@ -82,6 +102,27 @@ describe('cas limites', () => {
     ['Nopanic', 'Panique', false],
     ['Le club des cinq', 'Le club des six', false],
     ['Les Romanevsky', 'Les Romanov', false],
+    // Vrais doublons, malgré casse, ponctuation, tiret ou millésime.
+    ['LES MALCOMPRENANTS !', 'les malcomprenants', true],
+    ['malcomprenants 2027', 'les malcomprenants', true],
+    ['Les mal-comprenants', 'les malcomprenants', true],
+    ['Nopanik', 'Nopanic', true],
+    ['Équipe 1', 'Équipe 1', true],
+    ['2027', '2027', true],
+    ['Les amis de Lucie', 'Lucie', true],
+    ["L'équipe des Bretzels", 'Les Bretzels', true],
+    // Noms numérotés ou lettrés exprès : pas proches.
+    ['Équipe 1', 'Équipe 2', false],
+    ['Rallye 12', 'Rallye 13', false],
+    ['Team A', 'Team B', false],
+    ['Les Bretzels A', 'Les Bretzels B', false],
+    ['malcomprenants 2026', 'malcomprenants 2027', false],
+    ['2027', '2028', false],
+    // Mot générique retiré avant le seuil : « martin » / « morin », seuil 1.
+    ['Équipe Martin', 'Équipe Morin', false],
+    ['Famille Martin', 'Famille Morin', false],
+    ['Les amis de Martin', 'Les amis de Morin', false],
+    ['Équipe Martin', 'Équipe Martine', true],
   ] as const)('%s / %s → %s', (a, b, attendu) => {
     expect(nomsProches(a, b)).toBe(attendu);
   });

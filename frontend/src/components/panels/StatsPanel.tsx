@@ -11,6 +11,9 @@ import { TeamListItem } from '../../types';
 import { BoutonReglesDuJeu, useReglesDuJeu } from '../ReglesDuJeu';
 import './StatsPanel.css';
 
+/** Au-delà, on renonce à chercher les équipes proches et on crée. */
+const DELAI_LISTE_EQUIPES_MS = 5000;
+
 interface StatsPanelProps {
   isCompact: boolean;
   hideStats?: boolean; // Hide stats tab when game hasn't started
@@ -24,9 +27,6 @@ interface StatsPanelProps {
  * origine sûre (https, localhost) : ailleurs, ou si le navigateur la refuse,
  * on retombe sur l'ancienne commande « copy » d'une zone de texte invisible.
  */
-/** Au-delà, on renonce à chercher les équipes proches et on crée. */
-const DELAI_LISTE_EQUIPES_MS = 5000;
-
 async function copierTexte(texte: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -499,7 +499,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
                     >
                       <p id="detrompeur-titre" ref={titreSuggestionRef} tabIndex={-1} className="detrompeur-titre">
                         {suggestion.equipes.length === 1
-                          ? `${accorder(v.equipe, 'Une', 'Un')} ${v.equipe.singulier} au nom proche existe déjà : « ${suggestion.equipes[0].teamName} » (${membres(suggestion.equipes[0].memberCount)}). Vouliez-vous ${accorder(v.equipe, 'la', 'le')} rejoindre ?`
+                          ? `${accorder(v.equipe, 'Une', 'Un')} ${v.equipe.singulier} au nom proche existe déjà : «\u00a0${suggestion.equipes[0].teamName}\u00a0» (${membres(suggestion.equipes[0].memberCount)}). Vouliez-vous ${accorder(v.equipe, 'la', 'le')} rejoindre ?`
                           : `Des ${v.equipe.pluriel} aux noms proches existent déjà. Vouliez-vous rejoindre ${accorder(v.equipe, "l'une d'elles", "l'un d'eux")} ?`}
                       </p>
                       {erreurAdhesion && <div data-testid="team-similar-join-error" className="error-message" role="alert">{erreurAdhesion}</div>}
@@ -510,14 +510,14 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
                           onClick={() => rejoindreEquipeProche(suggestion.equipes[0].teamId)}
                           disabled={joinTeamMutation.isPending}
                         >
-                          {joinTeamMutation.isPending ? 'Envoi...' : `Demander à rejoindre « ${suggestion.equipes[0].teamName} »`}
+                          {joinTeamMutation.isPending ? 'Envoi...' : `Demander à rejoindre «\u00a0${suggestion.equipes[0].teamName}\u00a0»`}
                         </button>
                       ) : (
                         <ul className="detrompeur-liste">
                           {suggestion.equipes.map((t) => (
                             <li key={t.teamId} className="detrompeur-equipe">
                               <span className="detrompeur-nom">
-                                <strong>« {t.teamName} »</strong> ({membres(t.memberCount)})
+                                <strong>«&nbsp;{t.teamName}&nbsp;»</strong> ({membres(t.memberCount)})
                               </span>
                               <button data-testid={`team-similar-join-${t.teamId}`}
                                 type="button"
@@ -525,7 +525,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
                                 onClick={() => rejoindreEquipeProche(t.teamId)}
                                 disabled={joinTeamMutation.isPending}
                               >
-                                {joinTeamMutation.isPending ? 'Envoi...' : `Demander à rejoindre « ${t.teamName} »`}
+                                {joinTeamMutation.isPending ? 'Envoi...' : `Demander à rejoindre «\u00a0${t.teamName}\u00a0»`}
                               </button>
                             </li>
                           ))}
@@ -533,11 +533,11 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
                       )}
                       <button data-testid="team-similar-create-anyway"
                         type="button"
-                        className="btn btn-secondary"
+                        className="btn detrompeur-creer"
                         onClick={creerQuandMeme}
                         disabled={joinTeamMutation.isPending}
                       >
-                        Créer quand même « {suggestion.nom} »
+                        Créer quand même «&nbsp;{suggestion.nom}&nbsp;»
                       </button>
                       <button data-testid="team-similar-edit-name"
                         type="button"
