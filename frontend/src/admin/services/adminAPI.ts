@@ -2,6 +2,7 @@ import axios from 'axios';
 import {
   AdminStats,
   TeamWithProgress,
+  TeamResetResult,
   AttemptRecord,
   EnigmaWithStats,
   ParcoursWithStats,
@@ -275,6 +276,15 @@ export const adminTeamsAPI = {
     message: string;
   }> => {
     const response = await adminApi.post(`/teams/${teamId}/hints/reset`);
+    return response.data;
+  },
+
+  /**
+   * Remet l'équipe au départ : intrigues, tournées, indices, tentatives et
+   * plateau de l'oie. Garde le paiement, les membres et le nom.
+   */
+  reset: async (teamId: string): Promise<TeamResetResult> => {
+    const response = await adminApi.post(`/teams/${teamId}/reset`);
     return response.data;
   },
 

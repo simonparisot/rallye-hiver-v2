@@ -75,6 +75,9 @@ provider:
             - dynamodb:PutItem
             - dynamodb:UpdateItem
             - dynamodb:DeleteItem
+            # Réinitialisation d'une équipe (POST /admin/teams/{teamId}/reset) :
+            # suppressions par lots de 25.
+            - dynamodb:BatchWriteItem
           Resource:
             - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.USERS_TABLE}
             - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.USERS_TABLE}/index/*
@@ -89,6 +92,10 @@ provider:
             - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.PASSWORD_ATTEMPTS_TABLE}/index/*
             - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TEAM_PARCOURS_ACCESS_TABLE}
             - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.GAME_STATUS_TABLE}
+            # Cache des difficultés (GET /enigmas/by-difficulty et sa version
+            # admin) : sans ce droit, GetItem et PutItem étaient refusés et
+            # chaque appel recalculait tout.
+            - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.ENIGMA_DIFFICULTY_CACHE_TABLE}
             - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.HINT_REQUESTS_TABLE}
             - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.HINT_REQUESTS_TABLE}/index/*
             - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.PARCOURS_ATTEMPTS_TABLE}
@@ -809,6 +816,13 @@ functions:
       - http:
           path: /admin/teams/{teamId}/progress
           method: get
+          cors: true
+          authorizer:
+            name: authorizer
+            resultTtlInSeconds: 0
+      - http:
+          path: /admin/teams/{teamId}/reset
+          method: post
           cors: true
           authorizer:
             name: authorizer

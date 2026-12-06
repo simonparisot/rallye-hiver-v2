@@ -416,6 +416,9 @@ permission API Gateway) et la pile est plafonnée à 500. Avec les routes
 - 503 → 452 ressources. Les routes, les authorizers et le CORS ne changent pas : le contrat d'API est intact.
 - Pour une nouvelle route admin, ajoute un événement à la fonction de son
   domaine et une entrée dans son `routes.ts`, plutôt qu'une nouvelle fonction.
+- 2026-11-29 : `POST /admin/teams/{teamId}/reset` ajoutée comme événement de
+  `adminTeams` : 448 → 451 ressources (une ressource de chemin, la méthode POST
+  et sa méthode OPTIONS).
 
 ---
 

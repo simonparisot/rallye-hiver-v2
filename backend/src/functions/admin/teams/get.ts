@@ -53,6 +53,10 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       })
     );
     const unlockedParcoursCount = parcoursAccessResult.Items?.length || 0;
+    // Tournées dont l'équipe a saisi le mot de passe de fin.
+    const completedParcoursCount = (parcoursAccessResult.Items || []).filter((a: any) => a.completed).length;
+    // Indices obtenus, portés par les progressions déjà lues.
+    const hintsRequestedCount = progressResult.reduce((s: number, p: any) => s + (p.hintsRequested || 0), 0);
 
     // Get team's total attempts count
     const attemptsResult = await dynamoDb.send(
@@ -84,6 +88,8 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       })),
       solvedEnigmasCount,
       unlockedParcoursCount,
+      completedParcoursCount,
+      hintsRequestedCount,
       totalAttempts,
       lastActivityAt,
     };

@@ -1714,6 +1714,8 @@ qui rend le prompt hacking sans objet.
       "hasPaid": boolean,
       "solvedEnigmasCount": number,
       "unlockedParcoursCount": number,
+      "completedParcoursCount": number,   // tournées validées par leur mot de passe (2026-11-29)
+      "hintsRequestedCount": number,      // indices obtenus, somme des progressions (2026-11-29)
       "totalAttempts": number,
       "lastActivityAt": "ISO 8601 timestamp"
     }
@@ -1865,6 +1867,8 @@ qui rend le prompt hacking sans objet.
     "hasPaid": boolean,
     "solvedEnigmasCount": number,
     "unlockedParcoursCount": number,
+    "completedParcoursCount": number,
+    "hintsRequestedCount": number,
     "totalAttempts": number,
     "lastActivityAt": "ISO 8601 timestamp"
   }
@@ -1903,6 +1907,48 @@ qui rend le prompt hacking sans objet.
 **Errors**:
 - `400`: Missing teamId
 - `404`: Team not found
+
+##### POST /admin/teams/{teamId}/reset
+
+**Status**: ✅ Implemented (2026-11-29)
+**Purpose**: Remettre une équipe au départ, comme si elle n'avait pas joué
+**Authentication**: Required (admin only). Servie par la fonction regroupée `adminTeams` (pas de nouvelle fonction).
+**Request**: aucun corps.
+
+Efface, par requêtes sur les clés et index (aucun scan), en lots `BatchWriteItem` de 25 :
+- `TeamEnigmaProgress` de l'équipe (préliminaires comprises) ;
+- `TeamParcoursAccess` (tournées débloquées et réalisées) ;
+- `hint-requests` (index `teamEnigmaKey-requestedAt-index`, une requête par intrigue connue ou présente dans une progression) ;
+- `PasswordAttempts` et `ParcoursAttempts` (index `teamId-attemptedAt-index`) ;
+- l'état du plateau de l'oie, via la logique de `POST /admin/oie/teams/{teamId}/reset`, seulement si l'équipe a quelque chose à effacer. Le journal `oie-events`, partagé, n'est pas purgé : la remise à zéro y ajoute une ligne `reinitialisation`.
+
+Puis un `UpdateItem` sur l'équipe qui ne touche que : `solvedEnigmasCount` → 0, `points` → 0 s'il existe, `themeUnlockedAt` et `lastActivityAt` retirés.
+Conservés : `hasPaid`, `stripePaymentId`, `paidAt`, `members`, `leaderId`, `pendingRequests`, `teamName`, `isBetaTeam`, `isTestTeam`, `createdAt`.
+
+**Response** (200):
+```json
+{
+  "teamId": "uuid",
+  "teamName": "string",
+  "deleted": {
+    "hintRequests": number,
+    "passwordAttempts": number,
+    "parcoursAttempts": number,
+    "parcoursAccess": number,
+    "enigmaProgress": number,
+    "oieTeamState": number      // 1 si le plateau a été remis à zéro, 0 sinon
+  },
+  "countersReset": ["solvedEnigmasCount", "points", "themeUnlockedAt", "lastActivityAt"],  // champs réellement modifiés
+  "message": "string"
+}
+```
+Idempotente : un second appel renvoie des zéros et `countersReset: []`, sans écriture.
+
+**Errors**:
+- `401`: non authentifié
+- `403`: `Admin access required`
+- `404`: `Team not found`
+- `500`: message du serveur (par exemple conflit sur le plateau de l'oie) ; ce qui a déjà été effacé le reste, un nouvel appel termine le travail
 
 #### Admin Enigmas Management
 
@@ -2741,6 +2787,7 @@ L'opération est tracée dans le journal du plateau.
 
 | Date | Endpoint | Change | Type | Impact |
 |------|----------|--------|------|--------|
+| 2026-11-29 | POST /admin/teams/{teamId}/reset, GET /admin/teams, GET /admin/teams/{teamId} | Nouvelle route de réinitialisation d'une équipe (progression, tournées, indices, tentatives, plateau de l'oie, compteurs ; garde paiement et membres), événement de la fonction `adminTeams` (448 → 451 ressources) ; droit IAM `dynamodb:BatchWriteItem` ajouté. Les listes d'équipes admin renvoient en plus `completedParcoursCount` et `hintsRequestedCount`, calculés sur des lectures déjà faites. Page admin « Équipes » en tableau dense avec bouton « Réinitialiser » | Feature | Additif. Irréversible côté données : la confirmation de l'admin rappelle ce qui est effacé et conservé |
 | 2026-11-29 | POST /oie/roll | Case occupée : l'équipe qui recule subit l'effet de sa case d'arrivée, comme après un lancer (loge, puits, prison, répétition, oie, pont) ; après un pont, la chaîne repart de la case d'en face ; chaque équipe est déplacée au plus une fois par lancer | Feature | Forme de la réponse inchangée ; `releases` contient, après chaque phrase de recul, la phrase de l'effet subi s'il y en a un ; nouveaux événements `case_speciale` avec `detail: { effect, dislodgedBy, rang }` ; `detail` des reculs gagne `position` (case où l'équipe finit) |
 | 2026-11-13 | DELETE /admin/enigmas/{enigmaId}, DELETE /enigmas/{enigmaId} | Suppression d'intrigue retirée, seule la dépublication est possible (`isActive: false` via `PUT /admin/enigmas/{enigmaId}`). Les deux routes DELETE et la fonction `deleteEnigma` disparaissent ; le préflight CORS de `/admin/enigmas/{enigmaId}` annonce de nouveau `OPTIONS,PUT`. Le bouton « Supprimer l'intrigue » et `adminEnigmasAPI.delete` sont retirés de l'admin | **Breaking** | Un DELETE sur ces chemins n'a plus de route (403 d'API Gateway). Supprimer une intrigue résolue faussait compteurs, classement et accès aux tournées ; dépubliée, elle disparaît pour les équipes et les résultats acquis restent cohérents (DECISIONS.md) |
 | 2026-11-12 | DELETE /admin/enigmas/{enigmaId}, DELETE /enigmas/{enigmaId} | Nouvelle route `DELETE /admin/enigmas/{enigmaId}`, servie par la fonction `deleteEnigma` (pas de nouvelle fonction : 452 → 453 ressources, une Method). Le bouton « Supprimer l'intrigue » de l'admin l'appelait depuis le début sans qu'elle existe. Une erreur DynamoDB répond désormais 500 au lieu de 400. Le frontend retire `adminEnigmasAPI.getById` et `adminParcoursAPI.getById`, qui visaient des routes inexistantes (`GET /admin/enigmas/{id}`, `GET /admin/parcours/{id}`) et ne servaient nulle part | Bug Fix | La suppression ne touche que l'intrigue : progression, tentatives, demandes d'indices et `solvedEnigmasCount` restent. L'admin le signale dans la confirmation (équipes qui l'ont résolue, tournées qui l'exigent) |

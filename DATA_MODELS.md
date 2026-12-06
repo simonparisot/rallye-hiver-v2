@@ -72,6 +72,13 @@ interface Team {
 }
 ```
 
+**Réinitialisation** (`POST /admin/teams/{teamId}/reset`, 2026-11-29) : remet
+`solvedEnigmasCount` (et `points` s'il existe) à 0 et retire `themeUnlockedAt` et
+`lastActivityAt` ; tous les autres champs sont conservés. Les lignes de l'équipe
+dans TeamEnigmaProgress, TeamParcoursAccess, hint-requests, PasswordAttempts,
+ParcoursAttempts et oie-team-state sont effacées ; oie-events (journal partagé)
+est conservé.
+
 **Example**:
 ```json
 {
