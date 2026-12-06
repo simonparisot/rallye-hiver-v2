@@ -546,3 +546,34 @@
 /* Les compteurs : la barre occupe toute la largeur de sa carte. */
 .section .stat-card { display: flex; flex-direction: column; }
 .section .stat-card .stat-content { flex: 1; }
+
+/* Retour de Stripe : en tête de « Mon équipe ». Succès sur fond doré, comme
+   le rappel de paiement qu'il remplace ; annulation sur papier sourd, neutre. */
+.retour-paiement {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  border: 2px solid var(--theatre-salle);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--theatre-dorure) 22%, var(--theatre-scene));
+  color: var(--theatre-salle);
+  line-height: 1.5;
+}
+.retour-paiement p { margin: 0; flex: 1; }
+.retour-paiement--annule {
+  background: var(--theatre-programme-2);
+  border-color: var(--theatre-filet);
+}
+.retour-paiement-fermer {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}

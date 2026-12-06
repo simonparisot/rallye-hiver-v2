@@ -12,6 +12,7 @@ import { AnnonceLancementParcours } from '../components/panels/AnnonceLancement'
 import CompteMenu from '../components/CompteMenu';
 import MenuMobile from '../components/MenuMobile';
 import ModaleMotDePasse from '../components/ModaleMotDePasse';
+import MessageRetourPaiement, { useRetourPaiement } from '../components/RetourPaiement';
 import { Enigma, Parcours } from '../types';
 import { getEnigmasWithProgress, getEnigmasPreview, getParcoursWithAccess, getParcoursPreview } from '../services/gameService';
 import { useStatutJeu, phaseParDefaut } from '../services/statutJeu';
@@ -62,6 +63,10 @@ const GamePanels: React.FC = () => {
 
   const hasAccess = !!user?.teamId && !!team?.hasPaid;
 
+  // Retour de Stripe (/team/<id>?payment=…) : message, relecture de l'équipe
+  // jusqu'à voir le paiement, puis adresse nettoyée.
+  const retourPaiement = useRetourPaiement(user, team, !!user?.teamId && equipeEnAttente);
+
   /* Section d'arrivée : sans équipe (ou équipe non réglée), rien d'autre
      n'est jouable, on ouvre sur « Mon équipe » ; sinon sur les intrigues.
      Un compte fraîchement créé arrivait sur la liste des intrigues, avec pour
@@ -78,18 +83,23 @@ const GamePanels: React.FC = () => {
      Elle est réglée pendant le rendu, pas dans un effet : un effet passe après
      la peinture, et les intrigues s'affichaient une image avant la bascule.
      Tant que l'équipe se charge, on attend (écran de chargement) plutôt que
-     d'afficher une section qu'il faudrait quitter aussitôt. */
+     d'afficher une section qu'il faudrait quitter aussitôt.
+
+     Au retour de Stripe, c'est « Mon équipe » dans tous les cas : le message
+     du paiement y est affiché, même si l'équipe est déjà marquée payée. */
   const [orientePour, setOrientePour] = useState<string | null>(null);
   const equipeEnCours = !!user?.teamId && equipeEnAttente;
   const aOrienter = !!user && orientePour !== user.userId;
   if (!loading && aOrienter && !equipeEnCours) {
     setOrientePour(user!.userId);
-    setSection(hasAccess ? 'enigmes' : 'equipe');
+    setSection(hasAccess && !retourPaiement.actif ? 'enigmes' : 'equipe');
     // Ce qu'avait ouvert le compte précédent ne le suit pas.
     setEnigmeId(null);
     setParcoursId(null);
   } else if (!user && orientePour !== null) {
     setOrientePour(null);
+    // Le message du paiement ne suit pas une déconnexion.
+    if (retourPaiement.actif) retourPaiement.fermer();
   }
   // Avant le lancement, le jeu est ouvert aux équipes payées, mais réduit aux
   // énigmes préliminaires (le serveur ne renvoie qu'elles) ; pas de parcours.
@@ -242,8 +252,12 @@ const GamePanels: React.FC = () => {
         </div>
 
         <div data-testid="nav-panel-stats" className="section" hidden={section !== 'equipe'}>
+          {retourPaiement.etat && (
+            <MessageRetourPaiement etat={retourPaiement.etat} onFermer={retourPaiement.fermer} />
+          )}
           {/* Avant le lancement, rien à compter : les préliminaires ne comptent pas. */}
-          <StatsPanel isCompact={false} hideStats={!hasAccess || !lance} />
+          <StatsPanel isCompact={false} hideStats={!hasAccess || !lance}
+            paiementRecu={retourPaiement.etat === 'attente' || retourPaiement.etat === 'tarde'} />
         </div>
       </main>
 

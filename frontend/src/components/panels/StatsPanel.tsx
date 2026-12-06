@@ -11,6 +11,9 @@ import './StatsPanel.css';
 interface StatsPanelProps {
   isCompact: boolean;
   hideStats?: boolean; // Hide stats tab when game hasn't started
+  /** Retour de Stripe réussi, paiement pas encore confirmé par le serveur :
+      pas de bouton « Payer maintenant », qui inviterait à payer deux fois. */
+  paiementRecu?: boolean;
 }
 
 /**
@@ -79,7 +82,7 @@ const ActionsTableau: React.FC<{ retourFocus: React.RefObject<HTMLElement | null
   );
 };
 
-const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false }) => {
+const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, paiementRecu = false }) => {
   const { user, logout, refreshUser } = useAuth();
   const v = useEdition().vocabulaire;
   const queryClient = useQueryClient();
@@ -320,7 +323,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
               ) : (
                 <>
                   {/* Le règlement d'abord : sans lui, rien n'est jouable. */}
-                  <div data-testid="team-payment-section" className="payment-section">
+                  {!paiementRecu && <div data-testid="team-payment-section" className="payment-section">
                     <p className="payment-texte">
                       Pensez à régler les frais d'inscription (29 € par {v.equipe.singulier}) pour accéder au rallye.
                     </p>
@@ -331,11 +334,13 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
                     >
                       {paymentMutation.isPending ? 'Redirection...' : 'Payer maintenant'}
                     </button>
-                  </div>
+                  </div>}
 
                   {renderCarteEquipe(team, (
                     <p data-testid="team-payment-status" className="carte-equipe-effectif">
-                      {effectif(team)} · <span className="unpaid">Paiement requis</span>
+                      {effectif(team)} · {paiementRecu
+                        ? <span>Paiement en cours de confirmation</span>
+                        : <span className="unpaid">Paiement requis</span>}
                     </p>
                   ))}
 
