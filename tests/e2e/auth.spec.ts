@@ -20,7 +20,9 @@ async function simulerNouvelInscrit(page: Page) {
   const json = (body: unknown, status = 200) => ({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
 
   await page.route(`${api}/**`, async (route) => {
-    const chemin = new URL(route.request().url()).pathname.replace(new URL(api).pathname, '');
+    // Préfixe de l'API sans « / » final : « /test » sur test, « » en local.
+    const prefixe = new URL(api).pathname.replace(/\/$/, '');
+    const chemin = new URL(route.request().url()).pathname.slice(prefixe.length);
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (chemin === '/auth/signup') return route.fulfill(json({ message: 'User created successfully', user }, 201));
     if (chemin === '/auth/login' || chemin === '/auth/refresh') {
