@@ -11,8 +11,8 @@ export const AnnonceLancementEnigmes: React.FC<{ launchAt: string }> = ({ launch
   const v = useEdition().vocabulaire;
   return (
     <div className="annonce-lancement" data-testid="enigmes-avant-lancement" role="status">
-      Lancement du rallye le <strong>{formaterLancement(launchAt)}</strong>. D'ici là, voici {v.enigme.les}{' '}
-      préliminaires.
+      Le rallye se lance en même temps que l'hiver, le <strong>{formaterLancement(launchAt)}</strong>. D'ici là,
+      voici deux {v.enigme.pluriel} préliminaires pour tenter de trouver le thème de cette année{'\u00a0'}!
     </div>
   );
 };
