@@ -12,8 +12,8 @@ de cause parce que les éditions précédentes en dépendent encore.
 
 | Dossier | Rôle |
 |---|---|
-| `home/` | Site vitrine de rallyehiver.fr, indépendant de l'édition en cours |
-| `cloudfront/` | Fonctions de périphérie — aujourd'hui la redirection de `www` |
+| `home/` | Ancien site vitrine de rallyehiver.fr ; depuis 2027 le jeu occupe le domaine nu et ce dossier ne sert qu'au retour arrière (`REMETTRE_VITRINE=oui`) |
+| `cloudfront/` | Fonctions de périphérie — la redirection de `www`, `home` et `archives` vers le domaine nu |
 
 ## Ce qui a vocation à rejoindre ce dossier
 

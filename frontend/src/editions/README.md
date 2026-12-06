@@ -104,13 +104,9 @@ chargement suivant parte du bon habillage, et l'écran attend la réponse du
 statut avant de rien afficher : ni flash du thème officiel pour qui n'y a pas
 droit, ni flash de l'habillage neutre pour qui l'a débloqué.
 
-**L'interrupteur provisoire.** `?theme=officiel` dans l'URL
-affiche le thème officiel pour la session de l'onglet (`sessionStorage`), et
-`?theme=neutre` revient à l'habillage neutre. Il n'est protégé par rien :
-quiconque connaît le paramètre voit le thème. **Il est à retirer avant le
-lancement du 21 décembre 2026** (décision de Simon : on le garde d'ici là pour
-les aperçus). Depuis que la règle existe, la réponse du serveur l'écrase dès
-qu'elle arrive : il ne tient plus qu'en l'absence de réponse.
+**Plus d'interrupteur d'aperçu.** Le paramètre `?theme=officiel`, qui servait
+aux aperçus avant que la règle existe, a été retiré avant la mise en
+production : seul `GET /game/status` décide de l'habillage.
 
 **Le vocabulaire suit l'habillage.** Les mots du jeu trahissent le thème
 autant que les couleurs : en 2027, on résout des *intrigues*, on fait des

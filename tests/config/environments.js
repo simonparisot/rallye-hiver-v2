@@ -79,9 +79,9 @@ export const ENVIRONMENTS = {
   prod: {
     name: 'prod',
     apiUrl: 'https://rpg0alko8b.execute-api.eu-west-1.amazonaws.com/prod',
-    // L'application de jeu vit désormais sur le sous-domaine de son édition ;
-    // rallyehiver.fr sert le site vitrine, qui n'appelle aucune API.
-    siteUrl: 'https://2026.rallyehiver.fr',
+    // L'édition 2027 se joue sur le domaine nu, qui servait jusque-là le site
+    // vitrine ; l'archive 2026 reste sur 2026.rallyehiver.fr, hors tests.
+    siteUrl: 'https://rallyehiver.fr',
     awsProfile: 'rallye',
     awsAccount: '388660028527',
     cognitoUserPoolId: 'eu-west-1_cRMw8lhM3',

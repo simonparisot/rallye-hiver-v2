@@ -47,31 +47,6 @@ const editionNeutre: Edition | null = editionOfficielle.habillageNeutre
    --------------------------------------------------------------------------- */
 
 /*
- * INTERRUPTEUR PROVISOIRE, RÉSERVÉ AUX TESTS — À RETIRER AVANT LE LANCEMENT
- * DU 21 DÉCEMBRE 2026.
- *
- * `?theme=officiel` dans l'URL affiche le thème officiel pour le reste de la
- * session de l'onglet (sessionStorage) ; `?theme=neutre` revient à l'habillage
- * neutre. Il n'est protégé par rien : n'importe qui connaissant le paramètre
- * voit le thème. Il servait à prévisualiser en attendant la règle réelle ;
- * depuis qu'elle existe (setThemeOfficiel plus bas), la réponse du serveur
- * l'écrase dès qu'elle arrive.
- */
-const CLE_INTERRUPTEUR = 'rallye-theme-apercu';
-
-function lireInterrupteurProvisoire(): boolean {
-  try {
-    const demande = new URLSearchParams(window.location.search).get('theme');
-    if (demande === 'officiel') window.sessionStorage.setItem(CLE_INTERRUPTEUR, 'officiel');
-    if (demande === 'neutre') window.sessionStorage.removeItem(CLE_INTERRUPTEUR);
-    return window.sessionStorage.getItem(CLE_INTERRUPTEUR) === 'officiel';
-  } catch {
-    // Stockage bloqué (navigation privée, tests) : habillage neutre.
-    return false;
-  }
-}
-
-/*
  * Mémoire du dernier verdict de la règle de déblocage (localStorage), pour que
  * le chargement suivant parte du bon habillage sans attendre le serveur : sans
  * elle, une équipe qui a débloqué le thème verrait l'habillage neutre à chaque
@@ -134,7 +109,7 @@ export function oublierThemeMemorise(): void {
   }
 }
 
-let themeOfficiel = lireInterrupteurProvisoire() || lireMemoire();
+let themeOfficiel = lireMemoire();
 const abonnes = new Set<() => void>();
 
 /** Édition telle qu'elle doit s'afficher en ce moment. */
@@ -160,10 +135,7 @@ export function estThemeOfficiel(): boolean {
  * - juste après la bonne réponse à une préliminaire (EnigmasPanel) ;
  * - à la déconnexion avant le lancement, avec false (AuthContext), pour qu'un
  *   poste partagé ne garde pas le thème.
- * Le verdict est mémorisé pour le chargement suivant. Attention : un appel avec
- * false écrase l'interrupteur provisoire pour la page en cours ; comme le
- * statut est lu à chaque chargement, l'interrupteur ne tient donc plus
- * qu'en l'absence de réponse du serveur.
+ * Le verdict est mémorisé pour le chargement suivant.
  */
 export function setThemeOfficiel(officiel: boolean): void {
   memoriser(officiel);
