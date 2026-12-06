@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { teamAPI } from '../services/api';
@@ -54,13 +54,43 @@ const GamePanels: React.FC = () => {
   // bonne (SynchroStatutJeu applique le thème dans la même image).
   const { data: gameStatus, isLoading: statutEnCours } = useStatutJeu();
 
-  const { data: team } = useQuery({
+  const { data: team, isPending: equipeEnAttente } = useQuery({
     queryKey: ['team', user?.teamId],
     queryFn: () => teamAPI.getTeam(user!.teamId!),
     enabled: !!user?.teamId,
   });
 
   const hasAccess = !!user?.teamId && !!team?.hasPaid;
+
+  /* Section d'arrivée : sans équipe (ou équipe non réglée), rien d'autre
+     n'est jouable, on ouvre sur « Mon équipe » ; sinon sur les intrigues.
+     Un compte fraîchement créé arrivait sur la liste des intrigues, avec pour
+     tout accueil une phrase disant de rejoindre une équipe — et, sur téléphone,
+     l'écran qui le permet enfoui dans le menu.
+
+     L'orientation se fait une fois par session, à l'arrivée de chaque
+     utilisateur — inscription, connexion ou rechargement — puis la navigation
+     est à lui. Elle tenait autrefois dans un drapeau posé au premier passage :
+     GamePanels reste monté à travers déconnexion et reconnexion, si bien
+     qu'après une première session dans l'onglet, le compte suivant gardait la
+     section du précédent, sur un onglet verrouillé.
+
+     Elle est réglée pendant le rendu, pas dans un effet : un effet passe après
+     la peinture, et les intrigues s'affichaient une image avant la bascule.
+     Tant que l'équipe se charge, on attend (écran de chargement) plutôt que
+     d'afficher une section qu'il faudrait quitter aussitôt. */
+  const [orientePour, setOrientePour] = useState<string | null>(null);
+  const equipeEnCours = !!user?.teamId && equipeEnAttente;
+  const aOrienter = !!user && orientePour !== user.userId;
+  if (!loading && aOrienter && !equipeEnCours) {
+    setOrientePour(user!.userId);
+    setSection(hasAccess ? 'enigmes' : 'equipe');
+    // Ce qu'avait ouvert le compte précédent ne le suit pas.
+    setEnigmeId(null);
+    setParcoursId(null);
+  } else if (!user && orientePour !== null) {
+    setOrientePour(null);
+  }
   // Avant le lancement, le jeu est ouvert aux équipes payées, mais réduit aux
   // énigmes préliminaires (le serveur ne renvoie qu'elles) ; pas de parcours.
   const lance = (gameStatus?.phase ?? phaseParDefaut()) === 'lance';
@@ -81,19 +111,6 @@ const GamePanels: React.FC = () => {
     gcTime: 10 * 60 * 1000,
   });
 
-  /* Sans équipe, rien d'autre n'est jouable : on ouvre sur « Ma troupe ».
-     Un compte fraîchement créé arrivait sur la liste des intrigues, avec pour
-     tout accueil une phrase disant de rejoindre une équipe — sans lien ni
-     bouton, et, sur téléphone, l'écran qui le permet enfoui dans le menu.
-     Le renvoi n'a lieu qu'une fois : ensuite la navigation est à l'équipe. */
-  const oriente = useRef(false);
-  useEffect(() => {
-    if (oriente.current || loading || !user) return;
-    if (team === undefined && user.teamId) return; // l'équipe n'est pas encore chargée
-    if (!hasAccess) setSection('equipe');
-    oriente.current = true;
-  }, [loading, user, team, hasAccess]);
-
   /* Tant que rien n'est choisi, la première intrigue est ouverte : arriver sur
      une zone de lecture vide n'apprenait rien, il fallait encore cliquer pour
      voir un énoncé. L'intrigue du jeu de l'oie est sautée — elle mène à son
@@ -108,7 +125,7 @@ const GamePanels: React.FC = () => {
   const choisirEnigme = (e: Enigma) => { setEnigmeId(e.id); setSection('enigmes'); };
   const choisirParcours = (p: Parcours) => { setParcoursId(p.id); setSection('parcours'); };
 
-  if (loading || statutEnCours) {
+  if (loading || statutEnCours || aOrienter) {
     return (
       <div className="scene-container">
         <div data-testid="nav-loading" className="chargement">

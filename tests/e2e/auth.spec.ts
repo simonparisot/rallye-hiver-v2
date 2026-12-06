@@ -1,5 +1,39 @@
-import { test, expect } from './fixtures.js';
+import type { Page } from '@playwright/test';
+import { test, expect, environment } from './fixtures.js';
 import { config } from '../config/test-config.js';
+
+/**
+ * Simule, pour la seule durée d'un test, l'inscription d'un compte sans
+ * équipe : inscription, connexion automatique et lecture du compte sont
+ * servies par le navigateur, si bien qu'aucun compte n'est créé sur
+ * l'environnement. Le reste (statut du jeu, aperçus publics) part au vrai
+ * serveur, sans jeton.
+ */
+async function simulerNouvelInscrit(page: Page) {
+  const api = environment().apiUrl;
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const jeton = `${b64({ alg: 'none' })}.${b64({ sub: 'e2e-nouvel-inscrit', exp: Math.floor(Date.now() / 1000) + 3600 })}.x`;
+  const user = { userId: 'e2e-nouvel-inscrit', email: 'e2e-nouvel-inscrit@rallyehiver.fr', displayName: 'Nouvel Inscrit', teamId: null, role: null };
+  // L'API est sur un autre domaine que le site : les réponses simulées portent
+  // les en-têtes CORS que le navigateur exige.
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  const json = (body: unknown, status = 200) => ({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
+
+  await page.route(`${api}/**`, async (route) => {
+    const chemin = new URL(route.request().url()).pathname.replace(new URL(api).pathname, '');
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (chemin === '/auth/signup') return route.fulfill(json({ message: 'User created successfully', user }, 201));
+    if (chemin === '/auth/login' || chemin === '/auth/refresh') {
+      return route.fulfill(json({ accessToken: jeton, idToken: jeton, refreshToken: 'r', user }));
+    }
+    if (chemin === '/auth/me') return route.fulfill(json(user));
+    if (chemin === '/users/pending-requests') return route.fulfill(json({ pendingRequests: [] }));
+    if (chemin === '/teams') return route.fulfill(json({ teams: [] }));
+    const entetes = { ...route.request().headers() };
+    delete entetes.authorization;
+    return route.continue({ headers: entetes });
+  });
+}
 
 /**
  * Scénario 1 — authentification, par l'interface.
@@ -81,6 +115,28 @@ test.describe('Authentification', () => {
     // L'inscription demande un nom affiché, contrairement à la connexion.
     await expect(page.getByTestId('auth-displayname-input')).toBeVisible();
     await expect(page.getByTestId('auth-email-input')).toBeVisible();
+  });
+
+  test('un nouvel inscrit arrive directement sur « Mon équipe »', async ({ page }) => {
+    // Sans équipe, rien d'autre n'est jouable : l'inscription doit mener à
+    // l'écran qui permet d'en créer ou d'en rejoindre une, sur bureau comme
+    // dans le tiroir du téléphone, et y revenir au rechargement.
+    await simulerNouvelInscrit(page);
+    await page.goto('/');
+
+    await page.getByTestId('auth-signup-tab').click();
+    await page.getByTestId('auth-displayname-input').fill('Nouvel Inscrit');
+    await page.getByTestId('auth-email-input').fill('e2e-nouvel-inscrit@rallyehiver.fr');
+    await page.getByTestId('auth-password-input').fill('MotDePasse1');
+    await page.getByTestId('auth-submit').click();
+
+    await expect(page.getByTestId('nav-panel-stats')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('nav-panel-enigmas')).toBeHidden();
+    await expect(page.getByTestId('auth-panel')).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByTestId('nav-panel-stats')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('nav-panel-enigmas')).toBeHidden();
   });
 
   test('la session est conservée après rechargement', async ({ page }) => {
