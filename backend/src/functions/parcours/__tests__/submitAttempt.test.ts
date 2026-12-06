@@ -6,6 +6,7 @@ jest.mock('../../../utils/dynamodb', () => ({
   // Jeu lancé : la phase (utils/gamePhase) n'est pas le sujet de ces tests.
   getGameStatus: jest.fn(async () => ({ gameId: 'rallye-2025', isStarted: true })),
   getUserById: jest.fn(),
+  getTeamById: jest.fn(),
   getParcoursById: jest.fn(),
   getTeamParcoursAccess: jest.fn(),
   markTeamParcoursCompleted: jest.fn(),
@@ -39,6 +40,7 @@ const corps = (reponse: any) => JSON.parse(reponse.body);
 
 function decorNominal() {
   (db.getUserById as jest.Mock).mockResolvedValue({ userId: 'u1', teamId: 't1' });
+  (db.getTeamById as jest.Mock).mockResolvedValue({ teamId: 't1', hasPaid: true });
   (db.getParcoursById as jest.Mock).mockResolvedValue({
     parcoursId: 'p1',
     title: 'Tournée des Halles',
@@ -96,6 +98,21 @@ describe('POST /parcours/{parcoursId}/attempt', () => {
     expect(db.markTeamParcoursCompleted).not.toHaveBeenCalled();
     expect(db.logParcoursAttempt).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
     expect(db.updateTeam).toHaveBeenCalled();
+  });
+
+  test('équipe d\'une édition passée (teamId orphelin) : 403, rien n\'est écrit', async () => {
+    // Le compte porte le teamId de son équipe 2026, absente de la table 2027.
+    (db.getTeamById as jest.Mock).mockResolvedValue(undefined);
+
+    const reponse = await handler(evenement({ password: 'Le Malade imaginaire' }));
+
+    expect(reponse.statusCode).toBe(403);
+    expect(corps(reponse).error).toBe('User must be in a team');
+    expect(db.getTeamById).toHaveBeenCalledWith('t1', { consistentRead: true });
+    expect(db.logParcoursAttempt).not.toHaveBeenCalled();
+    // updateTeam aurait créé une équipe fantôme (UpdateItem crée l'item absent).
+    expect(db.updateTeam).not.toHaveBeenCalled();
+    expect(db.markTeamParcoursCompleted).not.toHaveBeenCalled();
   });
 
   test('tournée verrouillée : 403, sans journaliser', async () => {

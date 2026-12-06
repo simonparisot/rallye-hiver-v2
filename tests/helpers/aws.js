@@ -55,6 +55,12 @@ export function table(suffix) {
     throw new Error(`L'environnement "${env.name}" n'expose pas de tables DynamoDB.`);
   }
 
+  // En production, la table des comptes est commune aux éditions et ne porte
+  // pas le millésime des tables de jeu.
+  if (suffix === 'users' && env.usersTablePrefix) {
+    return `${env.usersTablePrefix}${suffix}`;
+  }
+
   return `${env.tablePrefix}${suffix}`;
 }
 

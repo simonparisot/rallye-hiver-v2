@@ -111,7 +111,10 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         displayName: user.displayName,
         createdAt: user.createdAt,
         lastLoginAt: user.lastLoginAt || null, // Will be null until we implement login tracking
-        teamId: userTeamId || null,
+        // Un teamId orphelin (équipe d'une édition passée, absente de la table
+        // de l'édition) vaut « sans équipe » : on ne renvoie pas un identifiant
+        // qui mènerait à une fiche d'équipe introuvable.
+        teamId: team ? userTeamId : null,
         teamName: team?.teamName || null,
         isTeamLeader,
         teamStatus,

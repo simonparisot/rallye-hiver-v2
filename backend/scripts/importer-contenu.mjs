@@ -4,6 +4,8 @@
  *
  *   node backend/scripts/importer-contenu.mjs test --dossier content --verifier
  *   node backend/scripts/importer-contenu.mjs test --dossier content --vider --importer
+ *   node backend/scripts/importer-contenu.mjs prod --dossier content --verifier
+ *   node backend/scripts/importer-contenu.mjs prod --dossier content --importer --oui-production
  *
  * Le dossier suit une convention de nommage, et rien d'autre :
  *
@@ -52,6 +54,20 @@ const ENVIRONNEMENTS = {
     // porte « 2025 » en dur, quelle que soit l'édition. On s'aligne plutôt
     // que d'inventer un second rangement dans le même seau.
     prefixeS3: '2025',
+  },
+  // Production, édition 2027. Les tables de jeu portent le millésime
+  // (custom.edition de backend/serverless.yml) ; ce script ne touche jamais à
+  // la table `users`, commune à toutes les éditions. Les tables sans
+  // millésime (rallye-hiver-backend-teams, ...) sont l'archive 2026 : elles ne
+  // sont plus dans la pile et ce script ne doit pas les viser.
+  prod: {
+    profil: 'rallye',
+    region: 'eu-west-1',
+    prefixe: 'rallye-hiver-backend-2027',
+    bucket: 'rallyehiver-enigmas',
+    prefixeS3: '2025',
+    // --vider et --importer exigent en plus --oui-production.
+    confirmation: '--oui-production',
   },
 };
 
@@ -237,6 +253,11 @@ async function principal() {
   const importer = args.includes('--importer');
   if (!verifier && !vider && !importer) {
     console.error('Rien à faire : précisez --verifier, --vider ou --importer.');
+    process.exit(1);
+  }
+
+  if (env.confirmation && (vider || importer) && !args.includes(env.confirmation)) {
+    console.error(`Écriture en ${nomEnv} : ajoutez ${env.confirmation} pour confirmer (tables ${env.prefixe}-*).`);
     process.exit(1);
   }
 

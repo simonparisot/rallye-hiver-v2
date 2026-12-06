@@ -1,7 +1,7 @@
 # Data Models
 
 **Last updated by**: backend agent
-**Last updated**: 2026-11-29
+**Last updated**: 2026-12-06
 
 ---
 
@@ -11,10 +11,40 @@ This document defines all database schemas, entity relationships, and type defin
 
 ---
 
+## Nommage des tables : par édition, sauf `users`
+
+Décidé le 2026-12-06 (voir DECISIONS.md, « Tables par édition »).
+
+| Environnement | Tables de jeu | Comptes joueurs |
+|---|---|---|
+| prod (`serverless.yml`) | `rallye-hiver-backend-<édition>-<nom>`, édition = `custom.edition` (`2027`) | `rallye-hiver-backend-users` |
+| test (`serverless-test.yml`) | `rallye-hiver-backend-test-<nom>` (inchangé) | `rallye-hiver-backend-test-users` |
+
+Tables de jeu : teams, enigmas, parcours, team-enigma-progress,
+password-attempts, team-parcours-access, game-status, enigma-difficulty-cache,
+hint-requests, parcours-attempts, oie-board, oie-team-state, oie-events.
+
+- **`users` est commune à toutes les éditions**, comme le pool Cognito : un
+  compte créé en 2026 se connecte en 2027 sans rien refaire.
+- Les tables 2026 de la production portent l'ancien nom sans millésime
+  (`rallye-hiver-backend-teams`, ...). Elles sont conservées hors de la pile
+  (`DeletionPolicy`/`UpdateReplacePolicy: Retain`) et servent d'archive.
+- Conséquence : `User.teamId` peut désigner une équipe d'une édition passée,
+  absente de la table `teams` de l'édition en cours. Ce **teamId orphelin**
+  vaut « sans équipe » partout (`backend/src/utils/equipeDuCompte.ts`) :
+  `/auth/me` et `/auth/login` renvoient `teamId: null` et `role: null`, le
+  compte peut créer ou rejoindre une équipe, et les listes d'administration
+  le classent « sans équipe ». La valeur n'est pas effacée en base ; elle est
+  remplacée quand le compte crée ou rejoint une équipe.
+- Toute lecture de l'équipe faite pour ce contrôle est fortement cohérente
+  (`getTeamById(id, { consistentRead: true })`).
+
+---
+
 ## Core Entities
 
 ### User
-**Table**: `rallye-hiver-backend-users-{stage}`
+**Table**: `rallye-hiver-backend-users` (prod), commune à toutes les éditions — voir « Nommage des tables »
 **Primary Key**: `userId` (UUID)
 **GSI**: `cognitoSub-index` on `cognitoSub`
 
@@ -24,7 +54,8 @@ interface User {
   cognitoSub: string;          // Cognito user identifier (indexed)
   email: string;               // User email
   displayName: string;         // Display name
-  teamId: string | null;       // Team membership (null if not in team)
+  teamId: string | null;       // Team membership (null if not in team). Peut être
+                               // orphelin (équipe d'une édition passée) : vaut alors null.
   role: 'leader' | 'member' | null;  // Team role
   createdAt: string;           // ISO 8601 timestamp
   updatedAt: string;           // ISO 8601 timestamp
@@ -48,7 +79,7 @@ interface User {
 ---
 
 ### Team
-**Table**: `rallye-hiver-backend-teams-{stage}`
+**Table**: `rallye-hiver-backend-<édition>-teams` (prod, par édition)
 **Primary Key**: `teamId` (UUID)
 
 ```typescript
@@ -102,7 +133,7 @@ est conservé.
 ## Game Content
 
 ### Enigma
-**Table**: `rallye-hiver-backend-enigmas-{stage}`
+**Table**: `rallye-hiver-backend-<édition>-enigmas` (prod, par édition)
 **Primary Key**: `enigmaId` (UUID)
 **GSI**: `enigmaNumber-index` on `enigmaNumber`
 
@@ -202,7 +233,7 @@ réordonnancement change `order`, pas `id`.
 ---
 
 ### Parcours
-**Table**: `rallye-hiver-backend-parcours-{stage}`
+**Table**: `rallye-hiver-backend-<édition>-parcours` (prod, par édition)
 **Primary Key**: `parcoursId` (UUID)
 **GSI**: `parcoursNumber-index` on `parcoursNumber`
 
@@ -265,7 +296,7 @@ n'apparaît que dans `/progress/parcours`, pour une tournée ouverte
 ## Progress Tracking
 
 ### TeamEnigmaProgress
-**Table**: `rallye-hiver-backend-team-enigma-progress-{stage}`
+**Table**: `rallye-hiver-backend-<édition>-team-enigma-progress` (prod, par édition)
 **Primary Key**: `teamId` (String)
 **Sort Key**: `enigmaId` (String)
 **GSI**: `enigmaId-solvedAt-index` on `enigmaId` + `solvedAt`
@@ -315,7 +346,7 @@ d'indice), retirés avec l'ancien mécanisme.
 ---
 
 ### TeamParcoursAccess
-**Table**: `rallye-hiver-backend-team-parcours-access-{stage}`
+**Table**: `rallye-hiver-backend-<édition>-team-parcours-access` (prod, par édition)
 **Primary Key**: `teamId` (String)
 **Sort Key**: `parcoursId` (String)
 
@@ -371,7 +402,7 @@ interface TeamParcoursAccess {
 ---
 
 ### HintRequest
-**Table**: `rallye-hiver-backend-hint-requests-{stage}`
+**Table**: `rallye-hiver-backend-<édition>-hint-requests` (prod, par édition)
 **Primary Key**: `requestId` (UUID)
 **GSI**: `teamEnigmaKey-requestedAt-index` sur `teamEnigmaKey` + `requestedAt`
 
@@ -461,7 +492,7 @@ non la présence de la ligne, qui dit si l'indice a été livré.
 ## Admin Audit Logs
 
 ### PasswordAttemptLog
-**Table**: `rallye-hiver-backend-password-attempts-{stage}`
+**Table**: `rallye-hiver-backend-<édition>-password-attempts` (prod, par édition)
 **Primary Key**: `attemptId` (UUID)
 **GSIs**:
 - `teamId-attemptedAt-index`: PK=`teamId`, SK=`attemptedAt`
@@ -511,7 +542,7 @@ interface PasswordAttemptLog {
 ---
 
 ### ParcoursAttemptLog
-**Table**: `rallye-hiver-backend-parcours-attempts-{stage}`
+**Table**: `rallye-hiver-backend-<édition>-parcours-attempts` (prod, par édition)
 **Primary Key**: `attemptId` (UUID)
 **GSIs**:
 - `teamId-attemptedAt-index`: PK=`teamId`, SK=`attemptedAt`
@@ -545,7 +576,7 @@ Aucun écran d'administration ne lit encore cette table.
 ## Game Control
 
 ### GameStatus
-**Table**: `rallye-hiver-backend-game-status`
+**Table**: `rallye-hiver-backend-<édition>-game-status` (prod, par édition)
 **Primary Key**: `gameId` (String) - Fixed value: `"rallye-2025"`
 
 ```typescript
@@ -602,7 +633,7 @@ l'avant-lancement sur test après la date). Une équipe `isBetaTeam` voit
 toujours `lance`.
 
 ### WrongPasswordMessagesSettings (item de configuration)
-**Table**: la même, `rallye-hiver-backend-game-status`
+**Table**: la même, `rallye-hiver-backend-<édition>-game-status`
 **Primary Key**: `gameId` = `"settings#wrong-password-messages"` (valeur fixe)
 
 La table ne sert qu'à des items uniques lus par clé : on y range aussi cette

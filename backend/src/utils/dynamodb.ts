@@ -54,11 +54,16 @@ export async function getUserByEmail(email: string) {
   return result.Items?.[0];
 }
 
-export async function getTeamById(teamId: string) {
+/**
+ * `consistentRead` : lecture fortement cohérente, qui voit une équipe créée
+ * l'instant d'avant (utils/equipeDuCompte en a besoin).
+ */
+export async function getTeamById(teamId: string, options: { consistentRead?: boolean } = {}) {
   const result = await dynamoDb.send(
     new GetCommand({
       TableName: TEAMS_TABLE,
       Key: { teamId },
+      ...(options.consistentRead ? { ConsistentRead: true } : {}),
     })
   );
   return result.Item;

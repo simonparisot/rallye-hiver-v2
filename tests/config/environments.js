@@ -85,7 +85,12 @@ export const ENVIRONMENTS = {
     awsProfile: 'rallye',
     awsAccount: '388660028527',
     cognitoUserPoolId: 'eu-west-1_cRMw8lhM3',
-    tablePrefix: 'rallye-hiver-backend-',
+    // Tables de jeu par édition (custom.edition de backend/serverless.yml) ;
+    // la table des comptes est commune à toutes les éditions et n'a pas de
+    // millésime. Les tables `rallye-hiver-backend-<nom>` sans millésime sont
+    // l'archive 2026.
+    tablePrefix: 'rallye-hiver-backend-2027-',
+    usersTablePrefix: 'rallye-hiver-backend-',
     enigmasBucket: 'rallyehiver-enigmas',
     capability: SCOPED,
     requiresOptIn: true,

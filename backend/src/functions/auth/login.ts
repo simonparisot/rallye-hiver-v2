@@ -2,6 +2,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { signIn, getCognitoUser } from '../../utils/cognito';
 import { getUserByCognitoSub } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   console.log('Login event:', JSON.stringify(event, null, 2));
@@ -31,11 +32,14 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     }
 
     // Get user from database
-    const user = await getUserByCognitoSub(cognitoSub);
+    const compte = await getUserByCognitoSub(cognitoSub);
 
-    if (!user) {
+    if (!compte) {
       return errorResponse('User not found in database', 404);
     }
+
+    // Un teamId d'une édition passée vaut « sans équipe » (utils/equipeDuCompte).
+    const { user } = await resoudreEquipeDuCompte(compte);
 
     return successResponse({
       accessToken: tokens.accessToken,

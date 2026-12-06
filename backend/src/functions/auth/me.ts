@@ -1,6 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   console.log('Get me event:', JSON.stringify(event, null, 2));
@@ -14,11 +15,14 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     }
 
     // Get user from database
-    const user = await getUserById(userId);
+    const compte = await getUserById(userId);
 
-    if (!user) {
+    if (!compte) {
       return errorResponse('User not found', 404);
     }
+
+    // Un teamId d'une édition passée vaut « sans équipe » (utils/equipeDuCompte).
+    const { user } = await resoudreEquipeDuCompte(compte);
 
     return successResponse({
       userId: user.userId,
