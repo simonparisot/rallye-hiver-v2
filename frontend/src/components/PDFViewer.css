@@ -9,53 +9,6 @@
   background: #fff;
 }
 
-/* Simple navigation at bottom */
-.pdf-simple-nav {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  padding: 12px;
-  background: rgba(0, 0, 0, 0.05);
-  border-top: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-.pdf-simple-btn {
-  padding: 8px 16px;
-  background: white;
-  border: 2px solid var(--color-neutral-black);
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  font-family: var(--font-body);
-  color: var(--text-primary);
-  transition: all 0.2s;
-  box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
-}
-
-.pdf-simple-btn:hover:not(:disabled) {
-  background: var(--color-primary-blue);
-  color: white;
-  transform: translateY(-1px);
-  box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.2);
-}
-
-.pdf-simple-btn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.pdf-page-count {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  min-width: 60px;
-  text-align: center;
-  font-family: var(--font-display);
-}
-
 /* PDF Document Wrapper */
 /* La page occupe toute la largeur du conteneur, et le conteneur prend la
    hauteur qui en découle : rien n'est coupé, rien ne défile ici. */
@@ -86,6 +39,50 @@
 .pdf-page canvas {
   display: block;
   max-width: 100%;
+}
+
+/* Énoncé en plusieurs pages : les pages se suivent, séparées par un filet.
+   Tout vient du thème — filet, épaisseur, police, couleur du texte — pour que
+   le séparateur suive l'habillage, officiel comme neutre. */
+.pdf-page-emplacement {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.pdf-pages-continues .react-pdf__Page {
+  margin-bottom: 0;
+}
+
+.pdf-pages-continues .pdf-page-emplacement:last-child {
+  margin-bottom: 16px;
+}
+
+.pdf-separateur {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 12px;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pdf-separateur::before,
+.pdf-separateur::after {
+  content: '';
+  flex: 1 1 auto;
+  border-top: var(--border-width-thin) dashed var(--border-color);
+}
+
+.pdf-separateur-libelle {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 /* Loading State */
@@ -200,21 +197,6 @@
 
   .pdf-document-wrapper {
     padding: 0 4px;
-  }
-
-  .pdf-simple-nav {
-    padding: 10px;
-    gap: 12px;
-  }
-
-  .pdf-simple-btn {
-    padding: 6px 12px;
-    font-size: 13px;
-  }
-
-  .pdf-page-count {
-    font-size: 13px;
-    min-width: 50px;
   }
 }
 

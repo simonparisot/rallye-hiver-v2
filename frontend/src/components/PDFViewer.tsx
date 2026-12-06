@@ -12,6 +12,77 @@ interface PDFViewerProps {
   title?: string;
 }
 
+// Le strict nécessaire du document pdf.js pour connaître le format de chaque
+// page sans la dessiner.
+interface DocumentPdf {
+  numPages: number;
+  getPage: (n: number) => Promise<{ getViewport: (o: { scale: number }) => { width: number; height: number } }>;
+}
+
+// Format A4 portrait, en attendant de connaître celui des pages.
+const RATIO_A4 = 842 / 595;
+
+/*
+ * Une page de la suite, dessinée seulement quand elle approche de l'écran.
+ *
+ * Un énoncé de tournée peut compter plusieurs pages lourdes : les dessiner
+ * toutes d'un coup, c'est plusieurs canevas plein écran (×3 en densité de
+ * pixels) peints d'affilée sur un téléphone. En attendant, l'emplacement
+ * réserve la hauteur exacte de la page, pour que rien ne saute quand elle
+ * arrive. Une fois dessinée, la page reste : remonter ne la redessine pas.
+ */
+const PageDifferee: React.FC<{
+  numero: number;
+  largeur?: number;
+  ratio: number;
+  immediate: boolean;
+}> = ({ numero, largeur, ratio, immediate }) => {
+  const emplacement = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(immediate);
+
+  useEffect(() => {
+    if (visible) return;
+    const el = emplacement.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    // Un écran d'avance : la page est prête quand on y arrive.
+    const obs = new IntersectionObserver(
+      (entrees) => {
+        if (entrees.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '100% 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [visible]);
+
+  const hauteur = largeur ? Math.floor(largeur * ratio) : undefined;
+
+  return (
+    <div
+      ref={emplacement}
+      className="pdf-page-emplacement"
+      data-testid={`pdf-page-${numero}`}
+      style={{ minHeight: hauteur }}
+    >
+      {visible && (
+        <Page
+          pageNumber={numero}
+          renderTextLayer={false}
+          renderAnnotationLayer={false}
+          className="pdf-page"
+          width={largeur}
+        />
+      )}
+    </div>
+  );
+};
+
 /*
  * Le lecteur est le même partout.
  *
@@ -46,7 +117,9 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
   }, []);
 
   const [numPages, setNumPages] = useState<number>(0);
-  const [pageNumber, setPageNumber] = useState<number>(1);
+  // Hauteur / largeur de chaque page, lue dans le document sans rien dessiner :
+  // c'est ce qui permet de réserver la place des pages pas encore peintes.
+  const [ratios, setRatios] = useState<number[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const isMountedRef = useRef<boolean>(true);
@@ -61,18 +134,33 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
 
   // Reset state when pdfUrl changes
   useEffect(() => {
-    setPageNumber(1);
     setNumPages(0);
+    setRatios([]);
     setLoading(true);
     setError('');
   }, [pdfUrl]);
 
-  const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
+  const onDocumentLoadSuccess = (pdf: DocumentPdf) => {
     if (isMountedRef.current) {
-      setNumPages(numPages);
+      setNumPages(pdf.numPages);
       setLoading(false);
       setError('');
     }
+    if (pdf.numPages < 2) return;
+    Promise.all(
+      Array.from({ length: pdf.numPages }, (_, i) =>
+        pdf.getPage(i + 1).then((p) => {
+          const v = p.getViewport({ scale: 1 });
+          return v.height / v.width;
+        })
+      )
+    )
+      .then((r) => {
+        if (isMountedRef.current) setRatios(r);
+      })
+      .catch(() => {
+        /* Faute de formats, on réserve un A4 : la page corrigera en arrivant. */
+      });
   };
 
   const onDocumentLoadError = (error: Error) => {
@@ -81,14 +169,6 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
       setError('Erreur lors du chargement du PDF');
       setLoading(false);
     }
-  };
-
-  const goToPrevPage = () => {
-    setPageNumber((prev) => Math.max(prev - 1, 1));
-  };
-
-  const goToNextPage = () => {
-    setPageNumber((prev) => Math.min(prev + 1, numPages));
   };
 
   // Repli : le document n'a pas pu être ouvert par le lecteur. Plutôt qu'un
@@ -137,44 +217,48 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
           onLoadSuccess={onDocumentLoadSuccess}
           onLoadError={onDocumentLoadError}
           loading={<div className="pdf-loading">Chargement...</div>}
-          className="pdf-document"
+          className={`pdf-document${numPages > 1 ? ' pdf-pages-continues' : ''}`}
         >
           {/* La largeur vient du conteneur, mesuré. L'ancienne version lisait
               window.innerWidth — sans rapport avec la boîte et jamais
               recalculée ; celle d'après ajustait la page en hauteur, ce qui la
               laissait étroite au milieu d'un conteneur large. */}
-          <Page
-            pageNumber={pageNumber}
-            renderTextLayer={false}
-            renderAnnotationLayer={false}
-            className="pdf-page"
-            width={largeurPage}
-          />
+          {numPages === 1 && (
+            <Page
+              pageNumber={1}
+              renderTextLayer={false}
+              renderAnnotationLayer={false}
+              className="pdf-page"
+              width={largeurPage}
+            />
+          )}
+          {/* Plusieurs pages : elles se suivent, dans le défilement de la
+              fenêtre, séparées par un filet qui dit où l'on en est. Plus de
+              boutons Précédent / Suivant : on lit l'énoncé comme une feuille. */}
+          {numPages > 1 &&
+            Array.from({ length: numPages }, (_, i) => (
+              <React.Fragment key={i + 1}>
+                {i > 0 && (
+                  <div
+                    className="pdf-separateur"
+                    role="separator"
+                    aria-label={`Page ${i + 1} sur ${numPages}`}
+                  >
+                    <span className="pdf-separateur-libelle">
+                      Page {i + 1} / {numPages}
+                    </span>
+                  </div>
+                )}
+                <PageDifferee
+                  numero={i + 1}
+                  largeur={largeurPage}
+                  ratio={ratios[i] ?? ratios[0] ?? RATIO_A4}
+                  immediate={i === 0}
+                />
+              </React.Fragment>
+            ))}
         </Document>
       </div>
-
-      {/* Simple page navigation at bottom - only if multiple pages */}
-      {numPages > 1 && (
-        <div className="pdf-simple-nav">
-          <button
-            onClick={goToPrevPage}
-            disabled={pageNumber <= 1}
-            className="pdf-simple-btn"
-          >
-            ← Précédent
-          </button>
-          <span className="pdf-page-count">
-            {pageNumber} / {numPages}
-          </span>
-          <button
-            onClick={goToNextPage}
-            disabled={pageNumber >= numPages}
-            className="pdf-simple-btn"
-          >
-            Suivant →
-          </button>
-        </div>
-      )}
     </div>
   );
 };
