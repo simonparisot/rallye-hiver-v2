@@ -12,6 +12,8 @@
  *                         (défaut : rallye-hiver-backend-2027)
  *   --dossier-s3 <d>      dossier des PDF dans le seau de production
  *                         (défaut : 2027, celui de S3_ENIGMAS_PREFIX en prod)
+ *   --lancers-par-jour <n> quota de lancers du plateau de l'oie copié
+ *                         (défaut : 1 ; test en a 20 pour la recette)
  *
  * Pourquoi pas importer-contenu.mjs : il part d'un dossier de PDF et de
  * fichiers texte, tire de nouveaux identifiants et recalcule les tournées par
@@ -49,6 +51,13 @@ const option = (nom, defaut) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : defaut;
 };
 const ECRIRE = args.includes('--ecrire');
+// Quota de lancers du plateau en production : test en autorise 20 par jour
+// pour la recette, l'édition s'ouvre à 1.
+const LANCERS_PAR_JOUR = Number(option('--lancers-par-jour', '1'));
+if (!Number.isInteger(LANCERS_PAR_JOUR) || LANCERS_PAR_JOUR < 1) {
+  console.error('--lancers-par-jour attend un entier ≥ 1.');
+  process.exit(1);
+}
 
 const SOURCE = {
   profil: 'rallye-test',
@@ -179,7 +188,7 @@ async function principal() {
 
   console.log(`\nPlateau du jeu de l'oie : ${plateau.length} ligne(s)`);
   for (const b of plateau) {
-    console.log(`  ${b.boardId} : ${b.squares?.length ?? 0} cases, intrigue ${b.enigmaId}`);
+    console.log(`  ${b.boardId} : ${b.squares?.length ?? 0} cases, intrigue ${b.enigmaId}, lancers par jour ${b.rollsPerDay ?? '—'} → ${LANCERS_PAR_JOUR} en prod`);
     if (b.enigmaId && !ids.has(b.enigmaId)) soucis.push(`plateau ${b.boardId} : intrigue ${b.enigmaId} inexistante`);
   }
 
@@ -244,6 +253,7 @@ async function principal() {
       const copie = { ...ligne };
       const source = cleSource(copie.pdfUrl);
       if (source) copie.pdfUrl = urlCible(cleCible(source));
+      if (suffixe === 'oie-board') copie.rollsPerDay = LANCERS_PAR_JOUR;
       await dst.doc.send(new PutCommand({
         TableName: table,
         Item: copie,
