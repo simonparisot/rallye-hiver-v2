@@ -5,6 +5,9 @@ import { accorder, editionOfficielle, useEdition, useThemeOfficiel } from '../..
 import { getTeamStats } from '../../services/gameService';
 import { teamAPI, paymentAPI, userAPI } from '../../services/api';
 import PendingRequests from '../user/PendingRequests';
+import { equipesProches } from '../../utils/ressemblanceEquipe';
+import { getErrorMessage } from '../../utils/errorMessages';
+import { TeamListItem } from '../../types';
 import { BoutonReglesDuJeu, useReglesDuJeu } from '../ReglesDuJeu';
 import './StatsPanel.css';
 
@@ -21,6 +24,9 @@ interface StatsPanelProps {
  * origine sûre (https, localhost) : ailleurs, ou si le navigateur la refuse,
  * on retombe sur l'ancienne commande « copy » d'une zone de texte invisible.
  */
+/** Au-delà, on renonce à chercher les équipes proches et on crée. */
+const DELAI_LISTE_EQUIPES_MS = 5000;
+
 async function copierTexte(texte: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -89,6 +95,12 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
   const [teamName, setTeamName] = useState('');
   const [createError, setCreateError] = useState('');
   const [teamSearchQuery, setTeamSearchQuery] = useState('');
+  // Détrompeur : équipes au nom proche de celui qu'on s'apprête à créer.
+  const [suggestion, setSuggestion] = useState<{ nom: string; equipes: TeamListItem[] } | null>(null);
+  const [verificationNom, setVerificationNom] = useState(false);
+  const [erreurAdhesion, setErreurAdhesion] = useState('');
+  const champNomRef = useRef<HTMLInputElement>(null);
+  const titreSuggestionRef = useRef<HTMLParagraphElement>(null);
   // Retour du bouton « Copier le lien » : réussite, ou échec (on sélectionne
   // alors l'adresse pour une copie à la main).
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null);
@@ -178,6 +190,74 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
       queryClient.invalidateQueries({ queryKey: ['pending-requests'] });
     },
   });
+
+  // L'encart du détrompeur prend le focus à son ouverture.
+  useEffect(() => {
+    if (suggestion) titreSuggestionRef.current?.focus();
+  }, [suggestion]);
+
+  /**
+   * Validation du formulaire de création. Si une équipe au nom proche existe
+   * déjà, on propose d'abord de la rejoindre (encart ci-dessous) ; sinon on
+   * crée. La liste des équipes déjà chargée sert telle quelle ; à défaut, un
+   * seul GET /teams. S'il échoue ou tarde, on crée sans détrompeur.
+   */
+  const validerCreation = async () => {
+    const nom = teamName.trim();
+    if (!nom || hasPendingRequests || verificationNom || createTeamMutation.isPending) return;
+    setCreateError('');
+    let equipes = allTeams?.teams;
+    if (!equipes) {
+      setVerificationNom(true);
+      let minuterie: number | undefined;
+      try {
+        const liste = await Promise.race([
+          teamAPI.listTeams(),
+          new Promise<never>((_, refuser) => {
+            minuterie = window.setTimeout(() => refuser(new Error('délai')), DELAI_LISTE_EQUIPES_MS);
+          }),
+        ]);
+        equipes = liste.teams;
+        queryClient.setQueryData(['all-teams'], liste);
+      } catch {
+        equipes = [];
+      } finally {
+        window.clearTimeout(minuterie);
+        setVerificationNom(false);
+      }
+    }
+    const proches = equipesProches(nom, equipes ?? []);
+    if (proches.length > 0) {
+      setErreurAdhesion('');
+      setSuggestion({ nom, equipes: proches });
+    } else {
+      createTeamMutation.mutate(nom);
+    }
+  };
+
+  const modifierLeNom = () => {
+    setSuggestion(null);
+    setErreurAdhesion('');
+    // Le champ réapparaît au rendu suivant.
+    setTimeout(() => champNomRef.current?.focus(), 0);
+  };
+
+  const rejoindreEquipeProche = (teamId: string) => {
+    setErreurAdhesion('');
+    joinTeamMutation.mutate(teamId, {
+      onSuccess: () => setSuggestion(null),
+      onError: (err: any) => setErreurAdhesion(getErrorMessage(err, 'Échec de la demande')),
+    });
+  };
+
+  const creerQuandMeme = () => {
+    if (!suggestion) return;
+    const nom = suggestion.nom;
+    setSuggestion(null);
+    createTeamMutation.mutate(nom);
+  };
+
+  const membres = (n: number) => `${n} membre${n > 1 ? 's' : ''}`;
 
   const handleLogout = () => {
     logout();
@@ -409,13 +489,72 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
                 <div data-testid="team-create-section" className="create-team-inline">
                   <h4 className="section-title">Créer {v.equipe.un}</h4>
                   {createError && <div data-testid="team-create-error" className="error-message">{createError}</div>}
+                  {suggestion ? (
+                    <div
+                      data-testid="team-similar-notice"
+                      className="detrompeur"
+                      role="group"
+                      aria-labelledby="detrompeur-titre"
+                      onKeyDown={(e) => { if (e.key === 'Escape') modifierLeNom(); }}
+                    >
+                      <p id="detrompeur-titre" ref={titreSuggestionRef} tabIndex={-1} className="detrompeur-titre">
+                        {suggestion.equipes.length === 1
+                          ? `${accorder(v.equipe, 'Une', 'Un')} ${v.equipe.singulier} au nom proche existe déjà : « ${suggestion.equipes[0].teamName} » (${membres(suggestion.equipes[0].memberCount)}). Vouliez-vous ${accorder(v.equipe, 'la', 'le')} rejoindre ?`
+                          : `Des ${v.equipe.pluriel} aux noms proches existent déjà. Vouliez-vous rejoindre ${accorder(v.equipe, "l'une d'elles", "l'un d'eux")} ?`}
+                      </p>
+                      {erreurAdhesion && <div data-testid="team-similar-join-error" className="error-message" role="alert">{erreurAdhesion}</div>}
+                      {suggestion.equipes.length === 1 ? (
+                        <button data-testid={`team-similar-join-${suggestion.equipes[0].teamId}`}
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => rejoindreEquipeProche(suggestion.equipes[0].teamId)}
+                          disabled={joinTeamMutation.isPending}
+                        >
+                          {joinTeamMutation.isPending ? 'Envoi...' : `Demander à rejoindre « ${suggestion.equipes[0].teamName} »`}
+                        </button>
+                      ) : (
+                        <ul className="detrompeur-liste">
+                          {suggestion.equipes.map((t) => (
+                            <li key={t.teamId} className="detrompeur-equipe">
+                              <span className="detrompeur-nom">
+                                <strong>« {t.teamName} »</strong> ({membres(t.memberCount)})
+                              </span>
+                              <button data-testid={`team-similar-join-${t.teamId}`}
+                                type="button"
+                                className="btn btn-primary btn-small"
+                                onClick={() => rejoindreEquipeProche(t.teamId)}
+                                disabled={joinTeamMutation.isPending}
+                              >
+                                {joinTeamMutation.isPending ? 'Envoi...' : `Demander à rejoindre « ${t.teamName} »`}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <button data-testid="team-similar-create-anyway"
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={creerQuandMeme}
+                        disabled={joinTeamMutation.isPending}
+                      >
+                        Créer quand même « {suggestion.nom} »
+                      </button>
+                      <button data-testid="team-similar-edit-name"
+                        type="button"
+                        className="detrompeur-lien"
+                        onClick={modifierLeNom}
+                      >
+                        Modifier le nom
+                      </button>
+                    </div>
+                  ) : (
                   <form data-testid="team-create-form" onSubmit={(e) => {
                     e.preventDefault();
-                    if (teamName.trim() && !hasPendingRequests) {
-                      createTeamMutation.mutate(teamName.trim());
-                    }
+                    validerCreation();
                   }} className="inline-form">
                     <input data-testid="team-name-input"
+                      ref={champNomRef}
+                      aria-label={`Nom de votre ${v.equipe.singulier}`}
                       type="text"
                       value={teamName}
                       onChange={(e) => setTeamName(e.target.value)}
@@ -427,11 +566,12 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
                     <button data-testid="team-create-submit"
                       type="submit"
                       className="btn btn-primary"
-                      disabled={createTeamMutation.isPending || !teamName.trim() || hasPendingRequests}
+                      disabled={createTeamMutation.isPending || verificationNom || !teamName.trim() || hasPendingRequests}
                     >
-                      {createTeamMutation.isPending ? 'Création...' : 'Créer'}
+                      {createTeamMutation.isPending ? 'Création...' : verificationNom ? 'Vérification...' : 'Créer'}
                     </button>
                   </form>
+                  )}
                 </div>
 
                 {/* Show existing teams */}

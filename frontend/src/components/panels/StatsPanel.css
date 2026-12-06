@@ -1020,3 +1020,72 @@
 .tableau-discord:hover { background: color-mix(in srgb, var(--theatre-tragedie-fonce) 75%, var(--theatre-salle)); }
 .tableau-discord:focus-visible { outline: 3px solid var(--theatre-dorure); outline-offset: 2px; }
 .tableau-discord svg { width: 17px; height: 17px; flex: none; }
+
+/* ---------------------------------------------------------------------------
+   Détrompeur : une équipe au nom proche existe déjà
+   --------------------------------------------------------------------------- */
+.detrompeur {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background-color: var(--theatre-programme-2);
+  border: 2px solid var(--color-primary-blue);
+  border-radius: 6px;
+}
+
+.detrompeur-titre {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.detrompeur-titre:focus {
+  outline: none;
+}
+
+.detrompeur-titre:focus-visible {
+  outline: 2px solid var(--color-primary-blue);
+  outline-offset: 2px;
+}
+
+.detrompeur .btn {
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.detrompeur-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detrompeur-equipe {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--background);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.detrompeur-lien {
+  align-self: center;
+  background: none;
+  border: none;
+  padding: 4px;
+  color: var(--color-primary-blue);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
