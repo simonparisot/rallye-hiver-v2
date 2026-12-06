@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
-import { accorder, useEdition } from '../../editions';
+import { accorder, editionOfficielle, useEdition, useThemeOfficiel } from '../../editions';
 import { getTeamStats } from '../../services/gameService';
 import { teamAPI, paymentAPI, userAPI } from '../../services/api';
 import PendingRequests from '../user/PendingRequests';
-import { BoutonReglesDuJeu } from '../ReglesDuJeu';
+import { BoutonReglesDuJeu, useReglesDuJeu } from '../ReglesDuJeu';
 import './StatsPanel.css';
 
 interface StatsPanelProps {
@@ -44,6 +44,41 @@ async function copierTexte(texte: string): Promise<boolean> {
   }
 }
 
+/**
+ * Les règles du jeu et l'invitation au serveur Discord de l'édition, sous le
+ * thème officiel seulement : les règles comme le serveur (salons,
+ * vocabulaire) dévoilent le thème.
+ */
+const ActionsTableau: React.FC<{ retourFocus: React.RefObject<HTMLElement | null> }> = ({ retourFocus }) => {
+  const officiel = useThemeOfficiel();
+  const lienDiscord = officiel ? editionOfficielle.lienDiscord : undefined;
+  // Sous l'habillage neutre, ni règles ni lien : rien à afficher, pas même
+  // la rangée et sa marge.
+  const regles = useReglesDuJeu();
+  if (!regles && !lienDiscord) return null;
+  return (
+    <div className="tableau-actions">
+      <BoutonReglesDuJeu retourFocus={retourFocus} />
+      {lienDiscord && (
+        <a
+          className="tableau-discord"
+          data-testid="lien-discord"
+          href={lienDiscord}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+          </svg>
+          Rejoindre le foyer sur Discord
+          <span className="visually-hidden"> (nouvel onglet)</span>
+        </a>
+      )}
+    </div>
+  );
+};
+
 const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false }) => {
   const { user, logout, refreshUser } = useAuth();
   const v = useEdition().vocabulaire;
@@ -56,6 +91,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null);
   const minuterieCopie = useRef<number | undefined>(undefined);
   const adresseRef = useRef<HTMLElement>(null);
+  // Titre du panneau : reçoit le focus si la fenêtre des règles se ferme
+  // d'elle-même (retour à l'habillage neutre), son bouton ayant disparu.
+  const titreRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => () => window.clearTimeout(minuterieCopie.current), []);
 
   // L'adresse du site servi : test.rallyehiver.fr aujourd'hui, l'adresse de
@@ -271,8 +309,8 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
     return (
       <div data-testid="stats-panel" className="stats-panel">
         <div className="panel-header">
-          <h2>Tableau de bord</h2>
-          <BoutonReglesDuJeu />
+          <h2 ref={titreRef} tabIndex={-1}>Tableau de bord</h2>
+          <ActionsTableau retourFocus={titreRef} />
         </div>
         <div className="panel-content">
           <div className="stats-full">
@@ -318,8 +356,8 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
   return (
     <div data-testid="stats-panel" className={`stats-panel ${isCompact ? 'panel-compact' : ''}`}>
       <div className="panel-header">
-        <h2>{!user?.teamId ? `Bienvenue, ${user?.displayName}\u00a0!` : 'Tableau de bord'}</h2>
-        {!isCompact && <BoutonReglesDuJeu />}
+        <h2 ref={titreRef} tabIndex={-1}>{!user?.teamId ? `Bienvenue, ${user?.displayName}\u00a0!` : 'Tableau de bord'}</h2>
+        {!isCompact && <ActionsTableau retourFocus={titreRef} />}
       </div>
       <div className="panel-content">
         {/* Compact View */}

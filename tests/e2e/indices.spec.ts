@@ -94,8 +94,8 @@ test.describe('Demande d\'indice', () => {
     const bouton = page.getByTestId('hint-request-button');
     await expect(bouton).toBeEnabled();
 
-    // Le coût (nul pendant l'essai) est annoncé avant toute action irréversible.
-    await expect(page.getByTestId('hint-cost-warning')).toContainText('ne coûtent aucun point');
+    // La règle de l'orga sur le coût est annoncée avant toute action irréversible.
+    await expect(page.getByTestId('hint-cost-warning')).toContainText('Les 3 premiers indices');
 
     await bouton.click();
     await expect(page.getByTestId('hint-confirm')).toBeVisible();
@@ -108,13 +108,15 @@ test.describe('Demande d\'indice', () => {
     await expect(page.getByTestId('hint-request-button')).toBeVisible();
   });
 
-  test('les indices sont annoncés gratuits, sans chiffre inventé', async ({ page }) => {
+  test('la règle de l\'orga sur les indices est annoncée, sans montant inventé', async ({ page }) => {
     await ouvrirSouffleur(page, enigme!.enigmaNumber);
 
     const intro = page.getByTestId('hint-cost-warning');
-    await expect(intro).toContainText('ne coûtent aucun point');
+    await expect(intro).toContainText('sont gratuits');
+    await expect(intro).toContainText('décomptés de votre score final');
     // Le serveur ne prélève rien (pointsCharged = 0, backend/src/utils/hintCost.ts) :
-    // la fenêtre ne doit avancer aucun montant chiffré, qui lui serait faux.
+    // l'orga décompte à la main. La fenêtre ne doit avancer aucun montant en
+    // points, qui lui serait faux.
     expect((await intro.textContent()) ?? '').not.toMatch(/\d+\s*points?/);
   });
 

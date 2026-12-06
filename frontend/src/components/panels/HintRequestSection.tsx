@@ -243,9 +243,12 @@ const HintRequestSection: React.FC<HintRequestSectionProps> = ({ enigma }) => {
 
           <div className="souffleur-corps">
             {/* Ce que coûte un indice et ce qu'il apporte, avant tout le reste.
-                Les indices sont gratuits : le barème dort côté serveur
-                (backend/src/utils/hintCost.ts, pointsCharged vaut 0). Le jour
-                où il sera rebranché, cette phrase devra annoncer le montant. */}
+                La règle annoncée est celle de l'orga : les trois premiers
+                indices gratuits, les suivants décomptés du score final. Le site
+                ne compte rien lui-même (backend/src/utils/hintCost.ts,
+                pointsCharged vaut 0) : l'orga fait le décompte à la main sur
+                les dossiers. Si le barème est rebranché, cette phrase devra
+                annoncer ce que le serveur prélève. */}
             {!ouverts && (
               <p className="souffleur-alerte" data-testid="hint-closed" role="status">
                 Les demandes d'indice sont fermées pour {v.enigme.ce}. Vous pouvez relire ci-dessous
@@ -259,7 +262,10 @@ const HintRequestSection: React.FC<HintRequestSectionProps> = ({ enigma }) => {
                 <b>Bloqué sur {v.enigme.ce} ?</b> Décrivez où vous en êtes : un indice choisi
                 pour votre situation s'affichera ici, en quelques secondes.
               </p>
-              <p>Les indices ne coûtent aucun point.</p>
+              <p>
+                Les 3 premiers indices (à concurrence d'un maximum par {v.enigme.singulier}) sont
+                gratuits ; les suivants seront décomptés de votre score final.
+              </p>
             </div>
             )}
 
