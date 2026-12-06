@@ -5,6 +5,10 @@
 set -e
 
 PROFILE="claude-admin"
+# Tables de jeu de l'édition (custom.edition de serverless.yml). Les tables
+# sans millésime sont l'archive 2026 : ne pas les viser.
+EDITION="${EDITION:-2027}"
+TABLE_PREFIX="rallye-hiver-backend-${EDITION}"
 
 echo "=== Adding Fake Password Attempts ==="
 echo ""
@@ -37,7 +41,7 @@ echo "Adding attempts for team: OUI LOVE PARIS"
 for i in {1..3}; do
   ATTEMPT_ID=$(uuidgen | tr '[:upper:]' '[:lower:]')
   aws dynamodb put-item \
-    --table-name rallye-hiver-backend-password-attempts \
+    --table-name ${TABLE_PREFIX}-password-attempts \
     --item "{
       \"attemptId\": {\"S\": \"$ATTEMPT_ID\"},
       \"teamId\": {\"S\": \"$TEAM1\"},
@@ -58,7 +62,7 @@ echo "Adding attempts for team: Les Poulbots"
 for i in {1..2}; do
   ATTEMPT_ID=$(uuidgen | tr '[:upper:]' '[:lower:]')
   aws dynamodb put-item \
-    --table-name rallye-hiver-backend-password-attempts \
+    --table-name ${TABLE_PREFIX}-password-attempts \
     --item "{
       \"attemptId\": {\"S\": \"$ATTEMPT_ID\"},
       \"teamId\": {\"S\": \"$TEAM2\"},
@@ -76,7 +80,7 @@ done
 # Add one successful attempt
 ATTEMPT_ID=$(uuidgen | tr '[:upper:]' '[:lower:]')
 aws dynamodb put-item \
-  --table-name rallye-hiver-backend-password-attempts \
+  --table-name ${TABLE_PREFIX}-password-attempts \
   --item "{
     \"attemptId\": {\"S\": \"$ATTEMPT_ID\"},
     \"teamId\": {\"S\": \"$TEAM2\"},
@@ -95,7 +99,7 @@ echo "Adding attempts for team: Les Pieuvres"
 # Team 3 - Spread across different days
 ATTEMPT_ID=$(uuidgen | tr '[:upper:]' '[:lower:]')
 aws dynamodb put-item \
-  --table-name rallye-hiver-backend-password-attempts \
+  --table-name ${TABLE_PREFIX}-password-attempts \
   --item "{
     \"attemptId\": {\"S\": \"$ATTEMPT_ID\"},
     \"teamId\": {\"S\": \"$TEAM3\"},
@@ -111,7 +115,7 @@ echo "  Added failed attempt for Un Adversaire coriace (3 days ago)"
 
 ATTEMPT_ID=$(uuidgen | tr '[:upper:]' '[:lower:]')
 aws dynamodb put-item \
-  --table-name rallye-hiver-backend-password-attempts \
+  --table-name ${TABLE_PREFIX}-password-attempts \
   --item "{
     \"attemptId\": {\"S\": \"$ATTEMPT_ID\"},
     \"teamId\": {\"S\": \"$TEAM3\"},
@@ -127,7 +131,7 @@ echo "  Added failed attempt for Un Adversaire coriace (2 days ago)"
 
 ATTEMPT_ID=$(uuidgen | tr '[:upper:]' '[:lower:]')
 aws dynamodb put-item \
-  --table-name rallye-hiver-backend-password-attempts \
+  --table-name ${TABLE_PREFIX}-password-attempts \
   --item "{
     \"attemptId\": {\"S\": \"$ATTEMPT_ID\"},
     \"teamId\": {\"S\": \"$TEAM3\"},

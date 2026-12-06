@@ -1,7 +1,7 @@
 # Decisions & Assumptions
 
 **Last updated by**: both agents
-**Last updated**: 2025-11-16
+**Last updated**: 2026-12-06
 
 ---
 
@@ -362,6 +362,37 @@ src/
 
 ## Deployment
 
+### Tables par édition, `users` commune
+**Decision**: En production, les tables de jeu portent le millésime de
+l'édition (`rallye-hiver-backend-<édition>-<nom>`, `custom.edition` dans
+`backend/serverless.yml`, aujourd'hui `2027`). La table `users` et le pool
+Cognito restent communs à toutes les éditions. Le nom du service, le stage,
+l'API (`rpg0alko8b`) et l'URL du webhook Stripe ne changent pas.
+**Date**: 2026-12-06 (Simon : « On nomme les tables par édition. »)
+**Rationale**:
+- Sans millésime, un déploiement 2027 aurait réutilisé les données 2026 :
+  équipes payées, progressions, tentatives, contenu, et un statut de jeu
+  `isStarted: true` qui aurait ouvert le jeu 2027 dès le déploiement.
+- Toutes les tables sont en `Retain` : renommer crée la table neuve et laisse
+  l'ancienne intacte, hors pile. Les tables 2026 deviennent l'archive.
+- `users` commune : les 360 comptes existants se connectent sans rien refaire.
+  La renommer aurait coupé leur accès (« User not found in database »).
+- « Garder les inscrits de l'année dernière, mais pas les équipes, et aucun
+  lien avec une quelconque équipe » (Simon, 2026-12-06) : après le
+  déploiement backend et avant l'ouverture, `teamId` et `role` sont
+  RETIRÉS de chaque compte par
+  `backend/scripts/detacher-comptes-des-equipes.ts` (étape obligatoire,
+  export JSON de `users` avant écriture). En défense, le backend traite
+  toujours un `teamId` dont l'équipe est absente comme « sans équipe »
+  (`src/utils/equipeDuCompte.ts`).
+- Le webhook Stripe ne crée plus d'équipe fantôme : la mise à jour de
+  l'équipe payée exige `attribute_exists(teamId)` ; un paiement pour une
+  équipe absente est journalisé et acquitté (200) sans réessai.
+- L'environnement de test garde ses noms (`rallye-hiver-backend-test-<nom>`) :
+  le contenu saisi par l'orga y reste en place.
+
+**Procédure**: `backend/DEPLOIEMENT-EDITION.md`.
+
 ### Frontend Hosting
 **Decision**: AWS S3 + CloudFront
 **Date**: 2025-11-15
@@ -556,6 +587,7 @@ permission API Gateway) et la pile est plafonnée à 500. Avec les routes
 
 | Date | Decision | Category | Impact |
 |------|----------|----------|--------|
+| 2026-12-06 | Tables de jeu par édition, `users` commune | Database | Déploiement 2027 sur tables neuves ; teamId orphelin = sans équipe |
 | 2026-11-13 | Intrigues : dépublier, jamais supprimer | Game Mechanics | Plus de bouton ni de route de suppression |
 | 2025-11-16 | Auto-unlock parcours | Game Mechanics | Frontend needs to show unlock notifications |
 | 2025-11-16 | Log all password attempts | Security | Increased write costs, admin audit capability |

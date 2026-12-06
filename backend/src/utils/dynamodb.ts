@@ -54,11 +54,16 @@ export async function getUserByEmail(email: string) {
   return result.Items?.[0];
 }
 
-export async function getTeamById(teamId: string) {
+/**
+ * `consistentRead` : lecture fortement cohérente, qui voit une équipe créée
+ * l'instant d'avant (utils/equipeDuCompte en a besoin).
+ */
+export async function getTeamById(teamId: string, options: { consistentRead?: boolean } = {}) {
   const result = await dynamoDb.send(
     new GetCommand({
       TableName: TEAMS_TABLE,
       Key: { teamId },
+      ...(options.consistentRead ? { ConsistentRead: true } : {}),
     })
   );
   return result.Item;
@@ -111,7 +116,11 @@ export async function createTeam(team: any) {
   return team;
 }
 
-export async function updateTeam(teamId: string, updates: any) {
+/**
+ * `mustExist` : refuse (ConditionalCheckFailedException) de créer l'équipe si
+ * elle est absente. Sans lui, UpdateItem crée la ligne manquante.
+ */
+export async function updateTeam(teamId: string, updates: any, options: { mustExist?: boolean } = {}) {
   const updateExpressions: string[] = [];
   const expressionAttributeNames: Record<string, string> = {};
   const expressionAttributeValues: Record<string, any> = {};
@@ -129,6 +138,7 @@ export async function updateTeam(teamId: string, updates: any) {
       TableName: TEAMS_TABLE,
       Key: { teamId },
       UpdateExpression: `SET ${updateExpressions.join(', ')}`,
+      ...(options.mustExist ? { ConditionExpression: 'attribute_exists(teamId)' } : {}),
       ExpressionAttributeNames: expressionAttributeNames,
       ExpressionAttributeValues: expressionAttributeValues,
       ReturnValues: 'ALL_NEW',

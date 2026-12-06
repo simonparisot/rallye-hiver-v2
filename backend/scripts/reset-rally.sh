@@ -6,18 +6,22 @@
 set -e
 
 PROFILE="claude-admin"
+# Tables de jeu de l'édition (custom.edition de serverless.yml). Les tables
+# sans millésime sont l'archive 2026 : ne pas les viser.
+EDITION="${EDITION:-2027}"
+TABLE_PREFIX="rallye-hiver-backend-${EDITION}"
 
 echo "=== Resetting Rally Data ==="
 echo ""
 
 # 1. Delete all password attempts
 echo "1. Deleting password attempts..."
-ATTEMPTS=$(aws dynamodb scan --table-name rallye-hiver-backend-password-attempts --profile $PROFILE --output json | jq -c '.Items[]')
+ATTEMPTS=$(aws dynamodb scan --table-name ${TABLE_PREFIX}-password-attempts --profile $PROFILE --output json | jq -c '.Items[]')
 COUNT=0
 while IFS= read -r item; do
   ATTEMPT_ID=$(echo "$item" | jq -r '.attemptId.S')
   aws dynamodb delete-item \
-    --table-name rallye-hiver-backend-password-attempts \
+    --table-name ${TABLE_PREFIX}-password-attempts \
     --key "{\"attemptId\":{\"S\":\"$ATTEMPT_ID\"}}" \
     --profile $PROFILE
   COUNT=$((COUNT + 1))
@@ -28,13 +32,13 @@ echo ""
 
 # 2. Delete all team enigma progress
 echo "2. Deleting team enigma progress..."
-PROGRESS=$(aws dynamodb scan --table-name rallye-hiver-backend-team-enigma-progress --profile $PROFILE --output json | jq -c '.Items[]')
+PROGRESS=$(aws dynamodb scan --table-name ${TABLE_PREFIX}-team-enigma-progress --profile $PROFILE --output json | jq -c '.Items[]')
 COUNT=0
 while IFS= read -r item; do
   TEAM_ID=$(echo "$item" | jq -r '.teamId.S')
   ENIGMA_ID=$(echo "$item" | jq -r '.enigmaId.S')
   aws dynamodb delete-item \
-    --table-name rallye-hiver-backend-team-enigma-progress \
+    --table-name ${TABLE_PREFIX}-team-enigma-progress \
     --key "{\"teamId\":{\"S\":\"$TEAM_ID\"},\"enigmaId\":{\"S\":\"$ENIGMA_ID\"}}" \
     --profile $PROFILE
   COUNT=$((COUNT + 1))
@@ -45,13 +49,13 @@ echo ""
 
 # 3. Delete all team parcours access
 echo "3. Deleting team parcours access..."
-ACCESS=$(aws dynamodb scan --table-name rallye-hiver-backend-team-parcours-access --profile $PROFILE --output json | jq -c '.Items[]')
+ACCESS=$(aws dynamodb scan --table-name ${TABLE_PREFIX}-team-parcours-access --profile $PROFILE --output json | jq -c '.Items[]')
 COUNT=0
 while IFS= read -r item; do
   TEAM_ID=$(echo "$item" | jq -r '.teamId.S')
   PARCOURS_ID=$(echo "$item" | jq -r '.parcoursId.S')
   aws dynamodb delete-item \
-    --table-name rallye-hiver-backend-team-parcours-access \
+    --table-name ${TABLE_PREFIX}-team-parcours-access \
     --key "{\"teamId\":{\"S\":\"$TEAM_ID\"},\"parcoursId\":{\"S\":\"$PARCOURS_ID\"}}" \
     --profile $PROFILE
   COUNT=$((COUNT + 1))
@@ -62,7 +66,7 @@ echo ""
 
 # 4. Reset solvedEnigmasCount for all teams
 echo "4. Resetting team solved enigma counts..."
-TEAMS=$(aws dynamodb scan --table-name rallye-hiver-backend-teams --profile $PROFILE --output json | jq -c '.Items[]')
+TEAMS=$(aws dynamodb scan --table-name ${TABLE_PREFIX}-teams --profile $PROFILE --output json | jq -c '.Items[]')
 COUNT=0
 while IFS= read -r item; do
   TEAM_ID=$(echo "$item" | jq -r '.teamId.S')
@@ -73,7 +77,7 @@ while IFS= read -r item; do
 
   if [ "$SOLVED_COUNT" != "0" ]; then
     aws dynamodb update-item \
-      --table-name rallye-hiver-backend-teams \
+      --table-name ${TABLE_PREFIX}-teams \
       --key "{\"teamId\":{\"S\":\"$TEAM_ID\"}}" \
       --update-expression "SET solvedEnigmasCount = :zero" \
       --expression-attribute-values '{":zero":{"N":"0"}}' \

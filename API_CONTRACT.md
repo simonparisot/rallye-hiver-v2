@@ -164,6 +164,11 @@ Tokens are obtained from login and expire after 24 hours. Refresh tokens valid f
 }
 ```
 
+`teamId` et `role` valent `null` quand le compte porte le `teamId` d'une
+équipe d'une édition passée, absente de la table de l'édition (2026-12-06,
+DATA_MODELS.md « Nommage des tables »). Même règle pour `user` dans la
+réponse de `POST /auth/login`.
+
 **Errors**:
 - `401`: Unauthorized (invalid token)
 - `404`: User not found

@@ -1,6 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById, getTeamById, updateTeam, updateUser } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   console.log('Approve request event:', JSON.stringify(event, null, 2));
@@ -49,12 +50,13 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     }
 
     // Check if target user is already in a team
-    if (targetUser.teamId) {
+    // Un teamId d'une édition passée ne compte pas (utils/equipeDuCompte).
+    if ((await resoudreEquipeDuCompte(targetUser)).user.teamId) {
       return errorResponse('User is already in a team', 400);
     }
 
     // Remove from pending requests and add to members
-    const updatedPendingRequests = team.pendingRequests.filter(id => id !== targetUserId);
+    const updatedPendingRequests = team.pendingRequests.filter((id: string) => id !== targetUserId);
     const updatedMembers = [...(team.members || []), targetUserId];
 
     await updateTeam(teamId, {

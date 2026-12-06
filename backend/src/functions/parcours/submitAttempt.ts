@@ -14,6 +14,7 @@ import { loadAccessContext, evaluateParcoursAccess } from '../../utils/parcoursA
 import { phasePourUtilisateur } from '../../utils/gamePhase';
 import { normalizePassword, hasUsablePassword } from '../../utils/password';
 import { getWrongPasswordMessages, pickWrongPasswordMessage } from '../../utils/wrongPasswordMessages';
+import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
 
 /**
  * POST /parcours/{parcoursId}/attempt — { password }
@@ -58,7 +59,11 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       return error('Missing required field: password', 400);
     }
 
-    const user = await getUserById(userId);
+    const compte = await getUserById(userId);
+    // Un teamId d'une édition passée vaut « sans équipe » (utils/equipeDuCompte) :
+    // sans ce contrôle, la tentative serait journalisée et updateTeam créerait
+    // une équipe fantôme dans la table de l'édition.
+    const user = compte ? (await resoudreEquipeDuCompte(compte)).user : null;
     if (!user || !user.teamId) {
       return error('User must be in a team', 403);
     }

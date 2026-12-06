@@ -2,6 +2,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { v4 as uuidv4 } from 'uuid';
 import { getUserById, createTeam, updateUser, getTeamByName } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   console.log('Create team event:', JSON.stringify(event, null, 2));
@@ -38,7 +39,8 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     }
 
     // Check if user is already in a team
-    if (user.teamId) {
+    // Un teamId d'une édition passée ne compte pas (utils/equipeDuCompte).
+    if ((await resoudreEquipeDuCompte(user)).user.teamId) {
       return errorResponse('You are already in a team', 400);
     }
 

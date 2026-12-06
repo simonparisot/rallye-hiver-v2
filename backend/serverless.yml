@@ -2,6 +2,19 @@ service: rallye-hiver-backend
 
 frameworkVersion: '4'
 
+# Édition du rallye. Les tables de JEU portent son millésime
+# (rallye-hiver-backend-<edition>-teams, ...) : un déploiement d'une nouvelle
+# édition crée des tables neuves et vides, et celles de l'édition précédente,
+# sorties de la pile grâce à DeletionPolicy/UpdateReplacePolicy: Retain,
+# restent intactes pour l'archive. La table `users` (comptes joueurs) et le
+# pool Cognito sont communs à toutes les éditions et ne portent pas
+# d'édition : les renommer couperait l'accès de tous les comptes existants.
+# Ni le service ni le stage ne changent : la pile, l'API et l'URL du webhook
+# Stripe restent les mêmes d'une édition à l'autre.
+# Voir backend/DEPLOIEMENT-EDITION.md.
+custom:
+  edition: '2027'
+
 provider:
   name: aws
   runtime: nodejs20.x
@@ -23,19 +36,20 @@ provider:
     enabled: true
     ttlInSeconds: 300  # 5 minutes - good balance for semi-static data
   environment:
+    # Commune à toutes les éditions : surtout pas de millésime dans ce nom.
     USERS_TABLE: ${self:service}-users
-    TEAMS_TABLE: ${self:service}-teams
-    ENIGMAS_TABLE: ${self:service}-enigmas
-    PARCOURS_TABLE: ${self:service}-parcours
-    TEAM_ENIGMA_PROGRESS_TABLE: ${self:service}-team-enigma-progress
-    PASSWORD_ATTEMPTS_TABLE: ${self:service}-password-attempts
-    TEAM_PARCOURS_ACCESS_TABLE: ${self:service}-team-parcours-access
-    GAME_STATUS_TABLE: ${self:service}-game-status
-    ENIGMA_DIFFICULTY_CACHE_TABLE: ${self:service}-enigma-difficulty-cache
-    HINT_REQUESTS_TABLE: ${self:service}-hint-requests
+    TEAMS_TABLE: ${self:service}-${self:custom.edition}-teams
+    ENIGMAS_TABLE: ${self:service}-${self:custom.edition}-enigmas
+    PARCOURS_TABLE: ${self:service}-${self:custom.edition}-parcours
+    TEAM_ENIGMA_PROGRESS_TABLE: ${self:service}-${self:custom.edition}-team-enigma-progress
+    PASSWORD_ATTEMPTS_TABLE: ${self:service}-${self:custom.edition}-password-attempts
+    TEAM_PARCOURS_ACCESS_TABLE: ${self:service}-${self:custom.edition}-team-parcours-access
+    GAME_STATUS_TABLE: ${self:service}-${self:custom.edition}-game-status
+    ENIGMA_DIFFICULTY_CACHE_TABLE: ${self:service}-${self:custom.edition}-enigma-difficulty-cache
+    HINT_REQUESTS_TABLE: ${self:service}-${self:custom.edition}-hint-requests
     # Tentatives de mot de passe de fin de tournée, à part de celles des
     # intrigues que lisent les statistiques de difficulté.
-    PARCOURS_ATTEMPTS_TABLE: ${self:service}-parcours-attempts
+    PARCOURS_ATTEMPTS_TABLE: ${self:service}-${self:custom.edition}-parcours-attempts
     # Secrets et identifiants lus dans SSM Parameter Store au moment du
     # déploiement, sous /rallye-hiver/<stage>/. Plus rien n'a donc à être fourni
     # en variables d'environnement pour déployer.
@@ -47,9 +61,9 @@ provider:
     STRIPE_PRICE_ID: ${ssm:/rallye-hiver/${self:provider.stage}/stripe-price-id}
     CORS_ORIGIN: ${ssm:/rallye-hiver/${self:provider.stage}/cors-origin}
     # Jeu de l'oie (edition 2027) : essai isole, tables dediees.
-    OIE_BOARD_TABLE: ${self:service}-oie-board
-    OIE_TEAM_STATE_TABLE: ${self:service}-oie-team-state
-    OIE_EVENTS_TABLE: ${self:service}-oie-events
+    OIE_BOARD_TABLE: ${self:service}-${self:custom.edition}-oie-board
+    OIE_TEAM_STATE_TABLE: ${self:service}-${self:custom.edition}-oie-team-state
+    OIE_EVENTS_TABLE: ${self:service}-${self:custom.edition}-oie-events
     # Defaut vide : en mode `queue` aucune clef n'est necessaire, et un stage
     # sans ce parametre doit pouvoir se deployer. En mode `anthropic`, une clef
     # absente se voit au premier appel, pas au deploiement.

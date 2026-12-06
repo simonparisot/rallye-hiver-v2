@@ -20,18 +20,16 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     // Verify admin status
     await requireAdmin(userId);
 
-    // Get all users without a team (handle both missing attribute and null value)
+    // La table des comptes est commune à toutes les éditions, celle des équipes
+    // non : un compte peut porter le teamId d'une équipe d'une édition passée,
+    // absente de la table de l'édition. Il est « sans équipe » comme un compte
+    // sans teamId. On lit donc tous les comptes, et on trie après avoir lu les
+    // équipes, au lieu de filtrer sur l'attribut dans le Scan.
     const usersResult = await dynamoDb.send(
       new ScanCommand({
         TableName: USERS_TABLE,
-        FilterExpression: 'attribute_not_exists(teamId) OR attribute_type(teamId, :nullType)',
-        ExpressionAttributeValues: {
-          ':nullType': 'NULL',
-        },
       })
     );
-
-    const users = usersResult.Items || [];
 
     // Get all teams to check for pending requests
     const teamsResult = await dynamoDb.send(
@@ -40,8 +38,16 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       })
     );
 
+    const allTeams = teamsResult.Items || [];
+    // Toutes les équipes de l'édition, test comprises : le membre d'une équipe
+    // de test a bien une équipe et reste hors de cette liste, comme avant.
+    const existingTeamIds = new Set<string>(allTeams.map((team: any) => team.teamId));
+    const users = (usersResult.Items || []).filter(
+      (user: any) => !user.teamId || !existingTeamIds.has(user.teamId)
+    );
+
     // Without this, the name of a test team would leak through pendingTeamName
-    const teams = excludeTestTeams(teamsResult.Items || []);
+    const teams = excludeTestTeams(allTeams);
 
     // Build a map of userId -> pending team info
     const pendingRequestsMap = new Map<string, { teamId: string; teamName: string }>();

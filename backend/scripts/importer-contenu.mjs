@@ -2,6 +2,12 @@
 /**
  * Remplace le contenu de jeu d'un environnement par celui d'un dossier.
  *
+ * NE SERT PAS à l'import du contenu 2027 en production. Ce script crée de
+ * nouveaux identifiants d'énigmes et de parcours à chaque import ; la
+ * production 2027 reçoit le contenu de test par
+ * `copier-contenu-vers-prod.mjs` (branche chore/prep-prod-2027), qui conserve
+ * les identifiants. Ce script ne connaît que l'environnement de test.
+ *
  *   node backend/scripts/importer-contenu.mjs test --dossier content --verifier
  *   node backend/scripts/importer-contenu.mjs test --dossier content --vider --importer
  *
@@ -48,9 +54,11 @@ const ENVIRONNEMENTS = {
     region: 'eu-west-1',
     prefixe: 'rallye-hiver-backend-test',
     bucket: 'rallyehiver-enigmas-test',
-    // Le préfixe que produit le backend lui-même : generatePresignedUrl.ts
-    // porte « 2025 » en dur, quelle que soit l'édition. On s'aligne plutôt
-    // que d'inventer un second rangement dans le même seau.
+    // Le dossier où le backend de test range lui-même les énoncés
+    // (generatePresignedUrl.ts : S3_ENIGMAS_PREFIX, « 2025 » par défaut, le
+    // rangement historique des éditions 2025 et 2026). Seule la production
+    // 2027 le règle autrement (« 2027 »). On s'aligne plutôt que d'inventer
+    // un second rangement dans le même seau.
     prefixeS3: '2025',
   },
 };
