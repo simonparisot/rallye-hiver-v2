@@ -49,7 +49,7 @@ async function copierTexte(texte: string): Promise<boolean> {
  * thème officiel seulement : les règles comme le serveur (salons,
  * vocabulaire) dévoilent le thème.
  */
-const ActionsTableau: React.FC = () => {
+const ActionsTableau: React.FC<{ retourFocus: React.RefObject<HTMLElement | null> }> = ({ retourFocus }) => {
   const officiel = useThemeOfficiel();
   const lienDiscord = officiel ? editionOfficielle.lienDiscord : undefined;
   // Sous l'habillage neutre, ni règles ni lien : rien à afficher, pas même
@@ -58,7 +58,7 @@ const ActionsTableau: React.FC = () => {
   if (!regles && !lienDiscord) return null;
   return (
     <div className="tableau-actions">
-      <BoutonReglesDuJeu />
+      <BoutonReglesDuJeu retourFocus={retourFocus} />
       {lienDiscord && (
         <a
           className="tableau-discord"
@@ -91,6 +91,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
   const [copie, setCopie] = useState<'ok' | 'echec' | null>(null);
   const minuterieCopie = useRef<number | undefined>(undefined);
   const adresseRef = useRef<HTMLElement>(null);
+  // Titre du panneau : reçoit le focus si la fenêtre des règles se ferme
+  // d'elle-même (retour à l'habillage neutre), son bouton ayant disparu.
+  const titreRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => () => window.clearTimeout(minuterieCopie.current), []);
 
   // L'adresse du site servi : test.rallyehiver.fr aujourd'hui, l'adresse de
@@ -306,8 +309,8 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
     return (
       <div data-testid="stats-panel" className="stats-panel">
         <div className="panel-header">
-          <h2>Tableau de bord</h2>
-          <ActionsTableau />
+          <h2 ref={titreRef} tabIndex={-1}>Tableau de bord</h2>
+          <ActionsTableau retourFocus={titreRef} />
         </div>
         <div className="panel-content">
           <div className="stats-full">
@@ -353,8 +356,8 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false })
   return (
     <div data-testid="stats-panel" className={`stats-panel ${isCompact ? 'panel-compact' : ''}`}>
       <div className="panel-header">
-        <h2>{!user?.teamId ? `Bienvenue, ${user?.displayName}\u00a0!` : 'Tableau de bord'}</h2>
-        {!isCompact && <ActionsTableau />}
+        <h2 ref={titreRef} tabIndex={-1}>{!user?.teamId ? `Bienvenue, ${user?.displayName}\u00a0!` : 'Tableau de bord'}</h2>
+        {!isCompact && <ActionsTableau retourFocus={titreRef} />}
       </div>
       <div className="panel-content">
         {/* Compact View */}

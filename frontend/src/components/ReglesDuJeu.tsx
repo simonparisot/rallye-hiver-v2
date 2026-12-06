@@ -76,8 +76,12 @@ const ReglesDuJeu: React.FC<ReglesDuJeuProps> = ({ ouverte, onFermer, retourFocu
   );
 };
 
-/** Le bouton du panneau de l'équipe, avec sa fenêtre. Rien sous l'habillage neutre. */
-export const BoutonReglesDuJeu: React.FC = () => {
+/**
+ * Le bouton du panneau de l'équipe, avec sa fenêtre. Rien sous l'habillage neutre.
+ * `retourFocus` : où rendre le focus si la fenêtre se ferme d'elle-même au
+ * retour du neutre, le bouton ayant disparu avec elle.
+ */
+export const BoutonReglesDuJeu: React.FC<{ retourFocus?: React.RefObject<HTMLElement | null> }> = ({ retourFocus }) => {
   const [ouverte, setOuverte] = useState(false);
   const Regles = useReglesDuJeu();
   const fermer = React.useCallback(() => setOuverte(false), []);
@@ -101,7 +105,7 @@ export const BoutonReglesDuJeu: React.FC = () => {
         </svg>
         Règles du jeu
       </button>
-      <ReglesDuJeu ouverte={ouverte} onFermer={fermer} />
+      <ReglesDuJeu ouverte={ouverte} onFermer={fermer} retourFocus={retourFocus} />
     </>
   );
 };

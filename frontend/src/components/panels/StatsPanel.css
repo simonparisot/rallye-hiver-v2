@@ -1004,7 +1004,9 @@
   min-height: 44px;
   padding: 9px 16px;
   box-sizing: border-box;
-  background: var(--theatre-tragedie);
+  /* Aplat foncé : le texte blanc y tient 5,97:1 sous le thème officiel
+     (le vermillon --theatre-tragedie n'en donnait que 4,13). */
+  background: var(--theatre-tragedie-fonce);
   color: var(--theatre-scene);
   border: var(--border-width-medium) var(--border-style) var(--theatre-salle);
   border-radius: 999px;
@@ -1014,6 +1016,7 @@
   font-weight: var(--font-weight-fort);
   text-decoration: none;
 }
-.tableau-discord:hover { background: var(--theatre-tragedie-sombre); }
+/* Survol plus sombre que le repos (8,03:1 sous le thème officiel). */
+.tableau-discord:hover { background: color-mix(in srgb, var(--theatre-tragedie-fonce) 75%, var(--theatre-salle)); }
 .tableau-discord:focus-visible { outline: 3px solid var(--theatre-dorure); outline-offset: 2px; }
 .tableau-discord svg { width: 17px; height: 17px; flex: none; }

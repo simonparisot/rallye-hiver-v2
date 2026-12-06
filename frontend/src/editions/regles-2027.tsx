@@ -230,7 +230,7 @@ const ReglesOrga2027: React.FC = () => (
       <p>
         <strong>
           <em>
-            {fr('Impatients de brûler les planches ? Maintenant, vous pouvez jouer les divas ou rester en carafe. Préférez avoir le beau rôle ou jouer les accessoires. Au pied levé ou après un travail acharné. Se prendre une veste ou casser la baraque. Si nous vous chauffons la salle, à vous de tenir l’affiche durant tout l’hiver ! Être une bête de scène ou le dindon de la farce…')}
+            {fr('Impatients de brûler les planches ? Maintenant, vous pouvez jouer les divas ou rester en carafe. Préférer avoir le beau rôle ou jouer les accessoires. Au pied levé ou après un travail acharné. Se prendre une veste ou casser la baraque. Si nous vous chauffons la salle, à vous de tenir l’affiche durant tout l’hiver ! Être une bête de scène ou le dindon de la farce…')}
           </em>
         </strong>
       </p>
