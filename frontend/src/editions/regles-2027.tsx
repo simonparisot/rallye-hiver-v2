@@ -30,10 +30,13 @@ import { edition2027 } from './2027';
 export const LIEN_DISCORD = edition2027.lienDiscord ?? '';
 
 /**
- * Date de la seconde épreuve de rapidité.
- * À COMPLÉTER PAR L'ORGA : le document dit « le XXX mars 2027 ».
+ * Date de la seconde épreuve de rapidité, insérée telle quelle après
+ * « sera organisée » (la phrase ne contient pas de « le » en dur).
+ * Tant que la date n'est pas fixée : « à une date communiquée plus tard, en mars 2027 ».
+ * Pour annoncer la vraie date, remplacer la valeur par exemple par
+ * « le mardi 16 mars 2027 » (avec le « le »).
  */
-export const DATE_SECONDE_EPREUVE = 'XXX mars 2027';
+export const DATE_SECONDE_EPREUVE = 'à une date communiquée plus tard, en mars 2027';
 
 const EMAIL_ORGA = 'rallyehiver2027@gmail.com';
 
@@ -108,7 +111,7 @@ const ReglesOrga2027: React.FC = () => (
         {fr('Deux épreuves de rapidité seront ouvertes en cours de rallye. La première sera organisée le mardi 2 Février 2027. A 20h précises, une intrigue spécifique vous sera proposée. Comme elle est particulièrement intrigante, sa résolution s’effectuera logiquement en 5 actes… Chaque fois qu’une équipe pensera avoir ouvert un tiroir et trouvé un mot clé au fond de ce tiroir, elle pourra choisir de le tester sur le site, comme elle le fait pour un mot de passe. Si elle le fait et que le mot clé est valide, l’équipe en question gagnera un bonus de 15% du montant total attribué à l’épreuve, et le mot clé découvert sera indiqué à l’ensemble des équipes. La première équipe qui entrera le mot de passe final gagnera le montant total attribué à l’épreuve, dont on déduira toutefois les montants déjà attribués à des mots de passe intermédiaires. A chacun de choisir donc de prendre ses gains au fur et à mesure, quitte à remettre les autres équipes dans la course, ou à continuer de faire cavalier seul jusqu’à la résolution complète, avec le risque de voir une autre équipe empocher les bonus intermédiaires. Dévoiler ou ne pas dévoiler, telle sera la question !')}
       </p>
       <p>
-        {fr(`Une seconde épreuve de rapidité sera organisée le ${DATE_SECONDE_EPREUVE}. A 20h précises, une nouvelle intrigue spécifique sera proposée, et permettra aux équipes de profiter de ce rallye jusqu’au dernier moment.`)}
+        {fr(`Une seconde épreuve de rapidité sera organisée ${DATE_SECONDE_EPREUVE}. A 20h précises, une nouvelle intrigue spécifique sera proposée, et permettra aux équipes de profiter de ce rallye jusqu’au dernier moment.`)}
       </p>
     </section>
 
