@@ -2,12 +2,20 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { userAPI, teamAPI } from '../../services/api';
 import { accorder, useEdition } from '../../editions';
+import { estDejaEnEquipe, useResynchroEquipe } from '../../utils/resynchroEquipe';
 import './PendingRequests.css';
 
-const PendingRequests: React.FC = () => {
+interface PendingRequestsProps {
+  /** Le serveur répond que le compte a déjà une équipe : au parent de relire
+      le compte et de le dire. À défaut, on relit seulement. */
+  onDejaEnEquipe?: () => void;
+}
+
+const PendingRequests: React.FC<PendingRequestsProps> = ({ onDejaEnEquipe }) => {
   const v = useEdition().vocabulaire;
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const resynchroniser = useResynchroEquipe();
 
   const { data: pendingRequestsData, isLoading: loading } = useQuery({
     queryKey: ['pending-requests'],
@@ -22,6 +30,12 @@ const PendingRequests: React.FC = () => {
       setError(null);
     },
     onError: (err: any) => {
+      // Demande acceptée entre-temps : rien à annuler, la page était en retard.
+      if (estDejaEnEquipe(err)) {
+        if (onDejaEnEquipe) onDejaEnEquipe();
+        else resynchroniser();
+        return;
+      }
       console.error('Error cancelling request:', err);
       setError('Impossible d\'annuler la demande');
     },

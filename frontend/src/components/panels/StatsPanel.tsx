@@ -7,6 +7,7 @@ import { teamAPI, paymentAPI, userAPI } from '../../services/api';
 import PendingRequests from '../user/PendingRequests';
 import { equipesProches } from '../../utils/ressemblanceEquipe';
 import { getErrorMessage } from '../../utils/errorMessages';
+import { estDejaEnEquipe, useRelectureAdhesion, useResynchroEquipe } from '../../utils/resynchroEquipe';
 import { TeamListItem } from '../../types';
 import { BoutonReglesDuJeu, useReglesDuJeu } from '../ReglesDuJeu';
 import './StatsPanel.css';
@@ -99,6 +100,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
   const [suggestion, setSuggestion] = useState<{ nom: string; equipes: TeamListItem[] } | null>(null);
   const [verificationNom, setVerificationNom] = useState(false);
   const [erreurAdhesion, setErreurAdhesion] = useState('');
+  // Le serveur a répondu « déjà dans une équipe » : la page était en retard.
+  const [avisDejaEnEquipe, setAvisDejaEnEquipe] = useState(false);
+  const resynchroniser = useResynchroEquipe();
   const champNomRef = useRef<HTMLInputElement>(null);
   const titreSuggestionRef = useRef<HTMLParagraphElement>(null);
   // Retour du bouton « Copier le lien » : réussite, ou échec (on sélectionne
@@ -138,6 +142,24 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
 
   const hasPendingRequests = (pendingRequestsData?.pendingRequests?.length ?? 0) > 0;
 
+  // Demande acceptée pendant que la page est ouverte : on relit le compte.
+  useRelectureAdhesion(hasPendingRequests);
+
+  /** Relit le compte et l'équipe, puis le dit. La vue suit le nouvel état. */
+  const signalerDejaEnEquipe = () => {
+    setAvisDejaEnEquipe(true);
+    setSuggestion(null);
+    setErreurAdhesion('');
+    setCreateError('');
+    return resynchroniser();
+  };
+
+  const avisEquipe = avisDejaEnEquipe && (
+    <p data-testid="team-already-member-notice" className="info-box" role="status">
+      Vous faites déjà partie {accorder(v.equipe, "d'une", "d'un")} {v.equipe.singulier} : nous avons mis à jour votre page.
+    </p>
+  );
+
   const approveMutation = useMutation({
     mutationFn: ({ userId }: { userId: string }) => teamAPI.approveRequest(user!.teamId!, userId),
     onSuccess: () => {
@@ -168,7 +190,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
       setCreateError('');
     },
     onError: (err: any) => {
-      if (err.response?.status === 409) {
+      if (estDejaEnEquipe(err)) {
+        signalerDejaEnEquipe();
+      } else if (err.response?.status === 409) {
         setCreateError(`Ce nom est déjà pris par ${accorder(v.equipe, 'une autre', 'un autre')} ${v.equipe.singulier}. Veuillez choisir un autre nom.`);
       } else {
         setCreateError(err.response?.data?.error || `Échec de la création ${v.equipe.du}`);
@@ -188,6 +212,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
       await refreshUser();
       queryClient.invalidateQueries({ queryKey: ['all-teams'] });
       queryClient.invalidateQueries({ queryKey: ['pending-requests'] });
+    },
+    onError: (err: any) => {
+      if (estDejaEnEquipe(err)) signalerDejaEnEquipe();
     },
   });
 
@@ -246,7 +273,9 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
     setErreurAdhesion('');
     joinTeamMutation.mutate(teamId, {
       onSuccess: () => setSuggestion(null),
-      onError: (err: any) => setErreurAdhesion(getErrorMessage(err, 'Échec de la demande')),
+      onError: (err: any) => {
+        if (!estDejaEnEquipe(err)) setErreurAdhesion(getErrorMessage(err, 'Échec de la demande'));
+      },
     });
   };
 
@@ -397,6 +426,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
         </div>
         <div className="panel-content">
           <div className="stats-full">
+            {avisEquipe}
             <div data-testid="team-section" className="tableau-equipe">
               {teamLoading ? (
                 <div data-testid="team-loading" className="loading-state">Chargement...</div>
@@ -473,6 +503,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
         {/* Full View */}
         {!isCompact && (
           <div data-testid="stats-full" className="stats-full">
+            {avisEquipe}
             {/* No Team Message */}
             {!user?.teamId && (
               <div data-testid="team-no-team-message" className="no-team-message">
@@ -483,7 +514,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
                   </p>
                 </div>
 
-                <PendingRequests />
+                <PendingRequests onDejaEnEquipe={signalerDejaEnEquipe} />
 
                 {/* Create Team Section - Now First */}
                 <div data-testid="team-create-section" className="create-team-inline">

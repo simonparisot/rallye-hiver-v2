@@ -182,4 +182,21 @@ describe.each(['avant-lancement', 'lance'] as const)('phase %s', (phase) => {
     await laisserRepondre();
     expect(sectionAffichee()).toBe('equipe');
   });
+
+  test.each([['réglée', 't-paye'], ['non réglée', 't-impaye']])(
+    'équipe %s reçue en cours de session (demande acceptée) : on reste sur « Mon équipe »',
+    async (_libelle, teamId) => {
+      const appli = monter();
+      await appli.devenir(sansEquipe);
+      await laisserRepondre();
+      expect(sectionAffichee()).toBe('equipe');
+
+      // refreshUser relit le compte : même userId, teamId désormais renseigné.
+      await appli.devenir({ ...sansEquipe, teamId, role: 'member' });
+      await laisserRepondre();
+      expect(getTeam).toHaveBeenCalledWith(teamId);
+      expect(sectionAffichee()).toBe('equipe');
+      expect(screen.queryByTestId('nav-loading')).not.toBeInTheDocument();
+    }
+  );
 });
