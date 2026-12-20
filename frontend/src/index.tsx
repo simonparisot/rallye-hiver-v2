@@ -1,3 +1,5 @@
+// En tout premier : rattrapages pour navigateurs anciens, requis par pdf.js.
+import './utils/polyfills';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';

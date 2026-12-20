@@ -3,9 +3,13 @@ import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 import './PDFViewer.css';
+import { navigateurAncien } from '../utils/polyfills';
 
-// Configure PDF.js worker - using jsdelivr CDN with correct .mjs extension
-pdfjs.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+// Configure PDF.js worker - using jsdelivr CDN with correct .mjs extension.
+// Navigateur ancien (sans Promise.withResolvers ou URL.parse) : build
+// « legacy » du worker, à la même version, qui embarque ses rattrapages.
+const dossierWorker = navigateurAncien ? 'legacy/build' : 'build';
+pdfjs.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/${dossierWorker}/pdf.worker.min.mjs`;
 
 interface PDFViewerProps {
   pdfUrl: string;
