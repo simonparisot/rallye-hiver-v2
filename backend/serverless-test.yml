@@ -1056,6 +1056,26 @@ functions:
             name: authorizer
             resultTtlInSeconds: 0
 
+  # Minitel : interface HTML minimale, sans JavaScript, pour les navigateurs
+  # anciens (docs/minitel.md). Une seule fonction pour toutes ses pages, et
+  # deux routes ANY : 7 ressources CloudFormation en tout (fonction, groupe de
+  # journaux, permission, deux ressources et deux méthodes API Gateway). Pas
+  # d'authorizer : la fonction gère sa session par cookie. Pas de CORS : ses
+  # pages ne sont appelées que par des formulaires et des liens.
+  minitel:
+    handler: src/functions/minitel/handler.handler
+    environment:
+      # Adresse publique du minitel (https://minitel.rallyehiver.fr derrière
+      # CloudFront). Vide : déduite de la requête (accès direct à API Gateway).
+      MINITEL_BASE_URL: ${ssm:/rallye-hiver/${self:provider.stage}/minitel-base-url, ''}
+    events:
+      - http:
+          path: /minitel
+          method: any
+      - http:
+          path: /minitel/{proxy+}
+          method: any
+
 resources:
   Resources:
     # DynamoDB Tables
