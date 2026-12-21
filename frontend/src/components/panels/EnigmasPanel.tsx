@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Enigma } from '../../types';
 import { accorder, editionOfficielle, estEnigmeOie, setThemeOfficiel, useEdition } from '../../editions';
@@ -53,12 +53,14 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const v = useEdition().vocabulaire;
+  const editionAffichee = useEdition();
+  const v = editionAffichee.vocabulaire;
 
   // Édition 2027 : une des vingt intrigues se joue sur un plateau de jeu de l'oie
-  // partagé. Elle reste une intrigue ordinaire dans cette liste, mais son entrée
-  // mène au plateau au lieu d'ouvrir un PDF et un champ de mot de passe.
-  const enigmeOie = editionOfficielle.enigmeOie;
+  // partagé. Elle s'affiche comme les autres, énoncé PDF compris, mais à la
+  // place du mot de passe et du souffleur, un grand bouton mène au plateau.
+  // Le titre suit l'habillage affiché (neutre ou officiel).
+  const enigmeOie = editionAffichee.enigmeOie;
 
   const { data: team } = useQuery({
     queryKey: ['team', user?.teamId],
@@ -112,13 +114,6 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
   });
 
   const handleEnigmaSelect = (enigma: Enigma) => {
-    // L'intrigue du jeu de l'oie n'a ni énoncé PDF ni mot de passe : elle se joue
-    // sur son plateau.
-    if (estEnigmeOie(enigma.id) && enigmeOie) {
-      navigate(enigmeOie.route);
-      return;
-    }
-
     if (onSelectionner) onSelectionner(enigma);
     else setSelectionLocale(enigma.id);
     if (!isExpanded) {
@@ -256,7 +251,7 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
                     {libelleEtat(enigma) && (
                   <span className={`enigma-etat etat-${etatDe(enigma)}`}>{libelleEtat(enigma)}</span>
                 )}
-                    {!estEnigmeOie(enigma.id) && enigma.pdfUrl && selectedEnigma?.id === enigma.id && (
+                    {enigma.pdfUrl && selectedEnigma?.id === enigma.id && (
                       <button
                         data-testid={`enigma-download-button-${enigma.order}`}
                         className="enigma-download-btn"
@@ -280,19 +275,7 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
               ))}
             </div>
             <div className="enigma-viewer" data-testid="enigma-viewer">
-              {selectedEnigma && estEnigmeOie(selectedEnigma.id) ? (
-                // Garde de dernier recours : si l'intrigue du jeu de l'oie se
-                // retrouve sélectionnée, ni PDF ni mot de passe, un lien vers
-                // son plateau.
-                <div className="enigma-placeholder" data-testid="enigma-oie-lien">
-                  <p>{selectedEnigma.title} se joue sur le plateau partagé.</p>
-                  <p>
-                    <Link to={enigmeOie?.route ?? '/oie'} className="submit-btn submit-btn-principal">
-                      Ouvrir le plateau
-                    </Link>
-                  </p>
-                </div>
-              ) : selectedEnigma ? (
+              {selectedEnigma ? (
                 <div className="enigma-details" data-testid="enigma-details">
                   {selectedEnigma.isSolved && (
                     <div className="enigma-solved-banner" data-testid="enigma-solved-banner">
@@ -302,6 +285,21 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
                   {/* La barre de réponse et l'indice précèdent l'énoncé :
                       celui-ci est un PDF long, souvent déjà lu, et ce que
                       l'on vient faire en rouvrant une intrigue, c'est répondre. */}
+                  {estEnigmeOie(selectedEnigma.id) ? (
+                    // Intrigue du jeu de l'oie : pas de mot de passe ni de
+                    // souffleur, elle se joue sur le plateau partagé.
+                    <div className="enigma-oie-acces" data-testid="enigma-oie-acces">
+                      <button
+                        type="button"
+                        className="submit-btn submit-btn-principal enigma-oie-bouton"
+                        data-testid="enigma-oie-bouton"
+                        onClick={() => navigate(enigmeOie?.route ?? '/oie')}
+                      >
+                        Accéder au plateau
+                      </button>
+                      {enigmeOie?.titre && <p className="enigma-oie-titre">{enigmeOie.titre}</p>}
+                    </div>
+                  ) : (
                   <form className="password-form password-form-compact" data-testid="enigma-password-form" onSubmit={handlePasswordSubmit}>
                     <input
                       type="text"
@@ -324,6 +322,7 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
                         icône, et la fenêtre qu'elle ouvre. */}
                     <HintRequestSection enigma={selectedEnigma} />
                   </form>
+                  )}
                   <ResultatTentative
                     message={attemptMessage || null}
                     reussi={attemptSuccess === true}

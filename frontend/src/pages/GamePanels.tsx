@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { teamAPI } from '../services/api';
@@ -18,7 +17,7 @@ import { Enigma, Parcours } from '../types';
 import { getEnigmasWithProgress, getEnigmasPreview, getParcoursWithAccess, getParcoursPreview } from '../services/gameService';
 import { useStatutJeu, phaseParDefaut } from '../services/statutJeu';
 import './GamePanels.css';
-import { editionOfficielle, estEnigmeOie, useEdition, Vocabulaire } from '../editions';
+import { editionOfficielle, useEdition, Vocabulaire } from '../editions';
 
 /**
  * Les trois panneaux dépliants sont remplacés par une navigation par sections.
@@ -44,7 +43,6 @@ const GamePanels: React.FC = () => {
   const { user, loading } = useAuth();
   // L'édition affichée : logo et libellés suivent la bascule de thème.
   const edition = useEdition();
-  const navigate = useNavigate();
   const [section, setSection] = useState<Section>('enigmes');
   // La sélection remonte ici : sur téléphone, c'est le menu qui la pilote, et
   // il vit en dehors des panneaux.
@@ -125,25 +123,17 @@ const GamePanels: React.FC = () => {
 
   /* Tant que rien n'est choisi, la première intrigue est ouverte : arriver sur
      une zone de lecture vide n'apprenait rien, il fallait encore cliquer pour
-     voir un énoncé. L'intrigue du jeu de l'oie est sautée — elle mène à son
-     plateau, pas à un énoncé. Sans accès, la section est fermée et rien de
-     l'intrigue ne serait lu : on ne charge pas son PDF pour rien. */
+     voir un énoncé. L'intrigue du jeu de l'oie s'affiche comme les autres
+     (énoncé PDF, bouton vers son plateau) : elle n'est pas sautée. Sans
+     accès, la section est fermée et rien de l'intrigue ne serait lu : on ne
+     charge pas son PDF pour rien. */
   useEffect(() => {
     if (!hasAccess || enigmeId !== null) return;
-    const premiere = enigmas.find((e) => !estEnigmeOie(e.id));
+    const premiere = enigmas[0];
     if (premiere) setEnigmeId(premiere.id);
   }, [hasAccess, enigmeId, enigmas]);
 
-  // Toute sélection passe par ici, celle du menu du téléphone comme celle de
-  // la liste : l'intrigue du jeu de l'oie mène à son plateau, jamais à un PDF.
-  const choisirEnigme = (e: Enigma) => {
-    if (estEnigmeOie(e.id) && editionOfficielle.enigmeOie) {
-      navigate(editionOfficielle.enigmeOie.route);
-      return;
-    }
-    setEnigmeId(e.id);
-    setSection('enigmes');
-  };
+  const choisirEnigme = (e: Enigma) => { setEnigmeId(e.id); setSection('enigmes'); };
   const choisirParcours = (p: Parcours) => { setParcoursId(p.id); setSection('parcours'); };
 
   if (loading || statutEnCours || aOrienter) {

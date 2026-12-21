@@ -4,10 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { User } from '../types';
 
 /**
- * L'intrigue du jeu de l'oie mène à son plateau (/oie), quel que soit le
- * chemin de sélection : liste du grand écran, menu du téléphone et de la
- * tablette, sélection automatique. Le menu l'ouvrait comme une intrigue
- * ordinaire, avec son PDF.
+ * L'intrigue du jeu de l'oie s'affiche comme les autres, énoncé PDF compris,
+ * quel que soit le chemin de sélection (liste du grand écran, menu du
+ * téléphone et de la tablette, sélection automatique). À la place du mot de
+ * passe et du souffleur, un grand bouton mène à son plateau (/oie).
  */
 
 // L'identifiant est lu à l'import des éditions : il est posé avant.
@@ -32,12 +32,7 @@ jest.mock('../services/statutJeu', () => ({
 // react-router-dom 7 n'est pas résolu par le Jest de react-scripts (champ
 // « exports ») : navigate est simulé, et c'est lui qu'on observe.
 const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
-  useNavigate: () => mockNavigate,
-  Link: ({ to, children, ...reste }: { to: string; children: React.ReactNode }) => (
-    <a href={to} {...reste} onClick={(e) => { e.preventDefault(); mockNavigate(to); }}>{children}</a>
-  ),
-}), { virtual: true });
+jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }), { virtual: true });
 
 jest.mock('../services/api', () => ({ teamAPI: { getTeam: async () => ({ teamId: 't-paye', hasPaid: true }) } }));
 
@@ -93,76 +88,67 @@ beforeEach(() => {
   document.body.style.overflow = '';
 });
 
-test('sélection automatique : l\'intrigue de l\'oie, même en tête de liste, est sautée', async () => {
-  mockEnigmes = [OIE, ...ORDINAIRES];
-  await monter();
-  expect(mockNavigate).not.toHaveBeenCalled();
-  expect(pdfAffiche()).toEqual(['https://cdn.test/e1.pdf']);
-});
+const bouton = () => screen.queryByRole('button', { name: 'Accéder au plateau' });
+const champMdp = () => screen.queryByTestId('enigma-password-input');
+const attendre = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 
-test('menu du téléphone : choisir l\'intrigue de l\'oie mène à /oie, ferme le menu, sans PDF', async () => {
+test('menu du téléphone : l\'intrigue de l\'oie s\'affiche avec son PDF et le bouton, sans mot de passe', async () => {
   mockEnigmes = [...ORDINAIRES, OIE];
   await monter();
   choisirDansLeMenu(OIE.title);
-  await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  await attendre();
 
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(screen.queryByTestId('menu-tiroir')).not.toBeInTheDocument();
+  expect(pdfAffiche()).toEqual(['https://cdn.test/oie.pdf']);
+  expect(bouton()).toBeInTheDocument();
+  expect(champMdp()).not.toBeInTheDocument();
+  // Le bouton précède l'énoncé.
+  expect(bouton()!.compareDocumentPosition(screen.getByTestId('pdf')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  fireEvent.click(bouton()!);
+  expect(mockNavigate).toHaveBeenCalledWith('/oie');
+});
+
+test('liste du grand écran : l\'intrigue de l\'oie s\'affiche avec son PDF et le bouton, qui mène à /oie', async () => {
+  mockEnigmes = [...ORDINAIRES, OIE];
+  await monter();
+  fireEvent.click(screen.getByTestId('enigma-card-9'));
+
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(pdfAffiche()).toEqual(['https://cdn.test/oie.pdf']);
+  expect(champMdp()).not.toBeInTheDocument();
+  expect(screen.getByTestId('enigma-oie-badge-9')).toBeInTheDocument();
+  fireEvent.click(bouton()!);
   expect(mockNavigate).toHaveBeenCalledTimes(1);
   expect(mockNavigate).toHaveBeenCalledWith('/oie');
-  expect(screen.queryByTestId('menu-tiroir')).not.toBeInTheDocument();
-  // Ce qui était affiché reste affiché : jamais le PDF de l'oie.
+});
+
+test('sélection automatique : l\'intrigue de l\'oie en tête de liste s\'ouvre comme les autres', async () => {
+  mockEnigmes = [OIE, ...ORDINAIRES];
+  await monter();
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(pdfAffiche()).toEqual(['https://cdn.test/oie.pdf']);
+  expect(bouton()).toBeInTheDocument();
+});
+
+test('les autres intrigues ne changent pas : PDF, mot de passe, pas de bouton du plateau (menu et liste)', async () => {
+  mockEnigmes = [...ORDINAIRES, OIE];
+  await monter();
   expect(pdfAffiche()).toEqual(['https://cdn.test/e1.pdf']);
-  expect(document.body.style.overflow).toBe('');
-});
+  expect(champMdp()).toBeInTheDocument();
+  expect(bouton()).not.toBeInTheDocument();
 
-test('menu du téléphone : une intrigue ordinaire s\'ouvre comme avant, avec son PDF', async () => {
-  mockEnigmes = [...ORDINAIRES, OIE];
-  await monter();
   choisirDansLeMenu('Seconde');
-  await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-
-  expect(mockNavigate).not.toHaveBeenCalled();
-  expect(screen.queryByTestId('menu-tiroir')).not.toBeInTheDocument();
+  await attendre();
   expect(pdfAffiche()).toEqual(['https://cdn.test/e2.pdf']);
-  expect(screen.getByTestId('enigma-password-input')).toBeInTheDocument();
-});
-
-test('liste du grand écran : l\'intrigue de l\'oie mène à /oie, les autres ouvrent leur PDF', async () => {
-  mockEnigmes = [...ORDINAIRES, OIE];
-  await monter();
-  fireEvent.click(screen.getByTestId('enigma-card-2'));
-  expect(pdfAffiche()).toEqual(['https://cdn.test/e2.pdf']);
-
-  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(champMdp()).toBeInTheDocument();
+  expect(bouton()).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByTestId('enigma-card-9'));
-  expect(mockNavigate).toHaveBeenCalledWith('/oie');
-  expect(pdfAffiche()).toEqual(['https://cdn.test/e2.pdf']);
-});
-
-test('seule intrigue de la liste : rien n\'est sélectionné, et jamais son PDF', async () => {
-  mockEnigmes = [OIE];
-  await monter();
-  expect(pdfAffiche()).toEqual([]);
-  expect(screen.queryByTestId('enigma-password-input')).not.toBeInTheDocument();
-});
-
-test('garde de dernier recours : l\'intrigue de l\'oie sélectionnée n\'affiche ni PDF ni mot de passe, mais un lien vers le plateau', async () => {
-  mockEnigmes = [...ORDINAIRES, OIE];
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const EnigmasPanel = require('../components/panels/EnigmasPanel').default;
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <EnigmasPanel isExpanded isCompact={false} onExpand={() => {}} selectionId={ID_OIE} onSelectionner={() => {}} />
-    </QueryClientProvider>
-  );
-  await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-  await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-
-  expect(pdfAffiche()).toEqual([]);
-  expect(screen.queryByTestId('enigma-password-input')).not.toBeInTheDocument();
-  const lien = within(screen.getByTestId('enigma-oie-lien')).getByRole('link');
-  expect(lien).toHaveAttribute('href', '/oie');
-  fireEvent.click(lien);
-  expect(mockNavigate).toHaveBeenCalledWith('/oie');
+  fireEvent.click(screen.getByTestId('enigma-card-1'));
+  expect(pdfAffiche()).toEqual(['https://cdn.test/e1.pdf']);
+  expect(champMdp()).toBeInTheDocument();
+  expect(bouton()).not.toBeInTheDocument();
+  expect(mockNavigate).not.toHaveBeenCalled();
 });

@@ -25,11 +25,6 @@ jest.mock('../services/statutJeu', () => ({
   phaseParDefaut: () => mockPhase,
 }));
 
-// GamePanels mène l'intrigue du jeu de l'oie à son plateau (useNavigate).
-// react-router-dom 7 n'est pas résolu par le Jest de react-scripts (champ
-// « exports ») : il est simulé, sans objet ici.
-jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn() }), { virtual: true });
-
 jest.mock('../services/api', () => ({ teamAPI: { getTeam: jest.fn() } }));
 jest.mock('../services/gameService', () => {
   const enigmes = async () => [
