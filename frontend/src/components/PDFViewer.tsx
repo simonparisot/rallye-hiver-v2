@@ -4,6 +4,7 @@ import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 import './PDFViewer.css';
 import { navigateurAncien } from '../utils/polyfills';
+import { useEdition } from '../editions';
 
 // Configure PDF.js worker - using jsdelivr CDN with correct .mjs extension.
 // Navigateur ancien (sans Promise.withResolvers ou URL.parse) : build
@@ -14,7 +15,64 @@ pdfjs.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@$
 interface PDFViewerProps {
   pdfUrl: string;
   title?: string;
+  /** Ce que contient le document, pour nommer ce qui charge. */
+  nature?: 'enigme' | 'parcours';
 }
+
+// Au-delà, on suggère de télécharger le PDF plutôt que d'attendre.
+export const DELAI_CONNEXION_LENTE = 8000;
+
+/*
+ * L'unique indicateur de chargement du document : une roue aux couleurs du
+ * thème, ce qui charge, et le pourcentage quand le serveur annonce la taille.
+ *
+ * Il en existait deux, côte à côte : celui du composant et celui de react-pdf
+ * (sa prop `loading`), tous deux dans la même boîte en ligne. Il n'y en a plus
+ * qu'un, posé par-dessus la zone du document, jusqu'à ce que la première page
+ * soit peinte : avec S3, qui accepte les requêtes partielles, pdf.js ouvre le
+ * document bien avant d'avoir de quoi dessiner la page 1. S'arrêter à
+ * l'ouverture laisserait la zone blanche le temps qu'elle arrive.
+ *
+ * Une seule annonce pour les lecteurs d'écran : le libellé, stable. Le
+ * pourcentage, qui change sans cesse, est masqué aux technologies
+ * d'assistance ; l'aide en cas de lenteur est hors de la zone annoncée.
+ */
+const IndicateurChargement: React.FC<{
+  libelle: string;
+  pourcentage: number | null;
+  lent: boolean;
+  pdfUrl: string;
+}> = ({ libelle, pourcentage, lent, pdfUrl }) => (
+  <div className="pdf-chargement" data-testid="pdf-chargement">
+    <div className="pdf-chargement-statut" role="status" aria-live="polite">
+      <span className="pdf-spinner" aria-hidden="true" />
+      <span className="pdf-chargement-libelle">{libelle}</span>
+    </div>
+    {pourcentage !== null && (
+      <div className="pdf-chargement-progression" aria-hidden="true" data-testid="pdf-chargement-pourcentage">
+        <span className="pdf-chargement-barre">
+          <span className="pdf-chargement-barre-remplie" style={{ width: `${pourcentage}%` }} />
+        </span>
+        <span className="pdf-chargement-pourcentage">{pourcentage} %</span>
+      </div>
+    )}
+    {lent && (
+      <p className="pdf-chargement-aide" data-testid="pdf-chargement-aide">
+        Connexion lente ? Vous pouvez aussi{' '}
+        <a href={pdfUrl} target="_blank" rel="noopener noreferrer" className="pdf-download-link">
+          télécharger le PDF
+        </a>.
+      </p>
+    )}
+  </div>
+);
+
+// Page pas encore dessinée : un emplacement muet, au plus une petite roue.
+const ATTENTE_PAGE = (
+  <div className="pdf-page-attente" aria-hidden="true">
+    <span className="pdf-spinner pdf-spinner-petit" />
+  </div>
+);
 
 // Le strict nécessaire du document pdf.js pour connaître le format de chaque
 // page sans la dessiner.
@@ -40,7 +98,8 @@ const PageDifferee: React.FC<{
   largeur?: number;
   ratio: number;
   immediate: boolean;
-}> = ({ numero, largeur, ratio, immediate }) => {
+  onPeinte?: () => void;
+}> = ({ numero, largeur, ratio, immediate, onPeinte }) => {
   const emplacement = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(immediate);
 
@@ -81,6 +140,9 @@ const PageDifferee: React.FC<{
           renderAnnotationLayer={false}
           className="pdf-page"
           width={largeur}
+          loading={onPeinte ? null : ATTENTE_PAGE}
+          onRenderSuccess={onPeinte}
+          onRenderError={onPeinte}
         />
       )}
     </div>
@@ -101,7 +163,10 @@ const PageDifferee: React.FC<{
  * vraiment à s'ouvrir, pas parce qu'on a deviné le navigateur.
  */
 
-const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
+const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title, nature }) => {
+  const vocabulaire = useEdition().vocabulaire;
+  const libelleChargement = nature ? `Chargement ${vocabulaire[nature].du}…` : 'Chargement du document…';
+
   // Largeur utile de la boîte, suivie en continu : la page doit s'y réinscrire
   // à chaque redimensionnement, y compris quand on tourne le téléphone.
   // On lit contentRect, pas clientWidth : clientWidth compte le padding, et la
@@ -124,8 +189,12 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
   // Hauteur / largeur de chaque page, lue dans le document sans rien dessiner :
   // c'est ce qui permet de réserver la place des pages pas encore peintes.
   const [ratios, setRatios] = useState<number[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
+  // Progression du téléchargement, en %, quand la taille est connue.
+  const [pourcentage, setPourcentage] = useState<number | null>(null);
+  const [lent, setLent] = useState<boolean>(false);
+  // La première page est à l'écran : l'indicateur s'efface.
+  const [premierePeinte, setPremierePeinte] = useState<boolean>(false);
   const isMountedRef = useRef<boolean>(true);
 
   // Track if component is mounted to prevent state updates after unmount
@@ -140,14 +209,36 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
   useEffect(() => {
     setNumPages(0);
     setRatios([]);
-    setLoading(true);
     setError('');
+    setPourcentage(null);
+    setLent(false);
+    setPremierePeinte(false);
   }, [pdfUrl]);
+
+  const enAttente = !premierePeinte && !error;
+
+  // Passé un délai sans première page, l'aide « connexion lente » apparaît.
+  useEffect(() => {
+    if (!enAttente) return;
+    const minuteur = setTimeout(() => {
+      if (isMountedRef.current) setLent(true);
+    }, DELAI_CONNEXION_LENTE);
+    return () => clearTimeout(minuteur);
+  }, [enAttente, pdfUrl]);
+
+  const onPremierePeinte = () => {
+    if (isMountedRef.current) setPremierePeinte(true);
+  };
+
+  const onDocumentLoadProgress = ({ loaded, total }: { loaded: number; total: number }) => {
+    if (!isMountedRef.current || !total || total <= 0) return;
+    const p = Math.max(0, Math.min(100, Math.floor((loaded / total) * 100)));
+    setPourcentage((avant) => (avant === p ? avant : p));
+  };
 
   const onDocumentLoadSuccess = (pdf: DocumentPdf) => {
     if (isMountedRef.current) {
       setNumPages(pdf.numPages);
-      setLoading(false);
       setError('');
     }
     if (pdf.numPages < 2) return;
@@ -171,7 +262,6 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
     console.error('PDF loading error:', error);
     if (isMountedRef.current) {
       setError('Erreur lors du chargement du PDF');
-      setLoading(false);
     }
   };
 
@@ -208,19 +298,22 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
   return (
     <div className="pdf-viewer-container">
       {/* PDF Document */}
-      <div className="pdf-document-wrapper" ref={boite}>
-        {loading && (
-          <div className="pdf-loading">
-            <div className="loading-spinner">Chargement du PDF...</div>
-          </div>
+      <div className={`pdf-document-wrapper${enAttente ? ' pdf-en-attente' : ''}`} ref={boite}>
+        {enAttente && (
+          <IndicateurChargement
+            libelle={libelleChargement}
+            pourcentage={pourcentage}
+            lent={lent}
+            pdfUrl={pdfUrl}
+          />
         )}
-
         <Document
           key={pdfUrl}
           file={pdfUrl}
           onLoadSuccess={onDocumentLoadSuccess}
           onLoadError={onDocumentLoadError}
-          loading={<div className="pdf-loading">Chargement...</div>}
+          onLoadProgress={onDocumentLoadProgress}
+          loading={null}
           className={`pdf-document${numPages > 1 ? ' pdf-pages-continues' : ''}`}
         >
           {/* La largeur vient du conteneur, mesuré. L'ancienne version lisait
@@ -234,6 +327,9 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
               renderAnnotationLayer={false}
               className="pdf-page"
               width={largeurPage}
+              loading={null}
+              onRenderSuccess={onPremierePeinte}
+              onRenderError={onPremierePeinte}
             />
           )}
           {/* Plusieurs pages : elles se suivent, dans le défilement de la
@@ -258,6 +354,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title }) => {
                   largeur={largeurPage}
                   ratio={ratios[i] ?? ratios[0] ?? RATIO_A4}
                   immediate={i === 0}
+                  onPeinte={i === 0 ? onPremierePeinte : undefined}
                 />
               </React.Fragment>
             ))}

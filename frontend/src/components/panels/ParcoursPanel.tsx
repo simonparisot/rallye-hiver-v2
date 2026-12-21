@@ -249,7 +249,7 @@ const ParcoursPanel: React.FC<ParcoursPanelProps> = ({ isExpanded, isCompact, on
                   />
                   {selectedParcours.pdfUrl ? (
                     <div className="parcours-pdf-container" data-testid="parcours-pdf-container">
-                      <PDFViewer pdfUrl={selectedParcours.pdfUrl} title={selectedParcours.title} />
+                      <PDFViewer pdfUrl={selectedParcours.pdfUrl} title={selectedParcours.title} nature="parcours" />
                     </div>
                   ) : (
                     <div className="parcours-pdf-placeholder" data-testid="parcours-pdf-placeholder">

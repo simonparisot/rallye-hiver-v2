@@ -301,7 +301,7 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
                   />
                   {selectedEnigma.pdfUrl ? (
                     <div className="enigma-pdf-container" data-testid="enigma-pdf-container">
-                      <PDFViewer pdfUrl={selectedEnigma.pdfUrl} title={selectedEnigma.title} />
+                      <PDFViewer pdfUrl={selectedEnigma.pdfUrl} title={selectedEnigma.title} nature="enigme" />
                     </div>
                   ) : (
                     <div className="enigma-pdf-placeholder" data-testid="enigma-pdf-placeholder">

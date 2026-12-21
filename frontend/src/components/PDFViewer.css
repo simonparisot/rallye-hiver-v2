@@ -85,13 +85,130 @@
   white-space: nowrap;
 }
 
-/* Loading State */
-.pdf-loading {
+/* Chargement du document : un seul indicateur, centré dans la zone, posé
+   par-dessus le document tant que la première page n'est pas peinte (pas de
+   saut quand il s'efface). Tout vient du thème — roue, barre, police, couleur
+   du texte. */
+.pdf-en-attente {
+  position: relative;
+  min-height: 300px;
+}
+
+.pdf-chargement {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+}
+
+.pdf-chargement-statut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.pdf-chargement-libelle {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.pdf-spinner {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 3px solid var(--border-color);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  opacity: 0.9;
+  animation: pdf-tourne 0.9s linear infinite;
+}
+
+.pdf-spinner-petit {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+  opacity: 0.5;
+}
+
+@keyframes pdf-tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pdf-chargement-progression {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(220px, 80%);
+}
+
+.pdf-chargement-barre {
+  flex: 1 1 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-color);
+  overflow: hidden;
+  opacity: 0.9;
+}
+
+.pdf-chargement-barre-remplie {
+  display: block;
+  height: 100%;
+  background: var(--primary-color);
+  transition: width 0.2s ease-out;
+}
+
+.pdf-chargement-pourcentage {
+  flex: 0 0 auto;
+  min-width: 2.8em;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.pdf-chargement-aide {
+  margin: 4px 0 0;
+  max-width: 320px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pdf-chargement-aide a {
+  white-space: nowrap;
+}
+
+/* Page pas encore dessinée : rien qui clignote, une petite roue pâle. */
+.pdf-page-attente {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 300px;
   width: 100%;
+  min-height: 120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-spinner {
+    animation-duration: 2.4s;
+  }
+
+  .pdf-chargement-barre-remplie {
+    transition: none;
+  }
 }
 
 .loading-spinner {
