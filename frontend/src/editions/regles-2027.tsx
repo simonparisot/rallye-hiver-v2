@@ -66,7 +66,7 @@ const ReglesOrga2027: React.FC = () => (
         {fr('Chaque hiver, le Rallye d’Hiver vous fait découvrir Paris à travers un thème gardé secret jusqu’au lancement. Cette année, ce sera le théâtre ! Pendant trois mois, votre troupe résoudra des intrigues depuis chez elle, et partira en tournée dans Paris, découvrir des lieux en rapport avec le théâtre.')}
       </p>
       <p>
-        {fr('Nous frapperons les trois coups pour ouvrir le Rallye d’Hiver 2027 le lundi 21 décembre 2026 à 21h50 (solstice d’hiver, mais aussi et surtout la date anniversaire de la naissance de Jean Racine, en 1639) et le rideau tombera le samedi 20 mars 2027 à 21h24 (équinoxe de printemps, mais aussi et surtout la journée mondiale du théâtre pour l’enfance et la jeunesse). Rien ne presse : avancez à votre rythme, les soirs, les week-ends, entre amis ou en famille.')}
+        {fr('Nous frapperons les trois coups pour ouvrir le Rallye d’Hiver 2027 le lundi 21 décembre 2026 à 20h00 (solstice d’hiver, mais aussi et surtout la date anniversaire de la naissance de Jean Racine, en 1639) et le rideau tombera le samedi 20 mars 2027 à 21h24 (équinoxe de printemps, mais aussi et surtout la journée mondiale du théâtre pour l’enfance et la jeunesse). Rien ne presse : avancez à votre rythme, les soirs, les week-ends, entre amis ou en famille.')}
       </p>
     </section>
 

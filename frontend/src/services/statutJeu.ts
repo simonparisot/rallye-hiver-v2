@@ -35,7 +35,7 @@ export function phaseParDefaut(): GamePhase {
   return Date.now() >= Date.parse(editionOfficielle.startsAt) ? 'lance' : 'avant-lancement';
 }
 
-/** « lundi 21 décembre 2026 à 21 h 50 », à l'heure de Paris. */
+/** « lundi 21 décembre 2026 à 20 h 00 », à l'heure de Paris. */
 export function formaterLancement(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';

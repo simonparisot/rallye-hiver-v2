@@ -23,7 +23,7 @@ export const habillageNeutre2027: Habillage = {
   },
   copy: {
     tagline: 'Édition Hiver 2027',
-    intro: "Vous êtes sur le site de l'édition 2027 du Rallye d'Hiver, qui débutera au solstice d'hiver, le lundi 21 décembre 2026 à 21 h 50, et se terminera à l'équinoxe de printemps, le samedi 20 mars 2027 à 21 h 24.",
+    intro: "Vous êtes sur le site de l'édition 2027 du Rallye d'Hiver, qui débutera au solstice d'hiver, le lundi 21 décembre 2026 à 20 h 00, et se terminera à l'équinoxe de printemps, le samedi 20 mars 2027 à 21 h 24.",
     duration: 'du 21 décembre 2026 au 20 mars 2027',
   },
   // Énigmes, parcours, équipe : le vocabulaire d'avant 2027.

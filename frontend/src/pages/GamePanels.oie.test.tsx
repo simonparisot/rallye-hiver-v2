@@ -25,7 +25,7 @@ let mockUser: User = { userId: 'u-paye', email: 'p@x.org', displayName: 'Payé',
 
 jest.mock('../services/statutJeu', () => ({
   CLE_STATUT_JEU: ['game-status'],
-  useStatutJeu: () => ({ data: { phase: 'lance', launchAt: '2026-12-21T21:50:00+01:00', themeOfficiel: true }, isLoading: false }),
+  useStatutJeu: () => ({ data: { phase: 'lance', launchAt: '2026-12-21T20:00:00+01:00', themeOfficiel: true }, isLoading: false }),
   phaseParDefaut: () => 'lance',
 }));
 

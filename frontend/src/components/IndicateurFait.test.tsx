@@ -15,7 +15,7 @@ const mockUser: User = { userId: 'u-1', email: 'u@x.org', displayName: 'U', team
 jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser, loading: false, logout: jest.fn() }) }));
 jest.mock('../services/statutJeu', () => ({
   CLE_STATUT_JEU: ['game-status'],
-  useStatutJeu: () => ({ data: { phase: 'lance', launchAt: '2026-12-21T21:50:00+01:00', themeOfficiel: false }, isLoading: false }),
+  useStatutJeu: () => ({ data: { phase: 'lance', launchAt: '2026-12-21T20:00:00+01:00', themeOfficiel: false }, isLoading: false }),
   phaseParDefaut: () => 'lance',
 }));
 jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn() }), { virtual: true });

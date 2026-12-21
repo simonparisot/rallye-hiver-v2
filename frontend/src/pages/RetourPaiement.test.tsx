@@ -21,7 +21,7 @@ jest.mock('../contexts/AuthContext', () => ({
 }));
 
 jest.mock('../services/statutJeu', () => ({
-  useStatutJeu: () => ({ data: { phase: 'avant-lancement', launchAt: '2026-12-21T21:50:00+01:00', themeOfficiel: false }, isLoading: false }),
+  useStatutJeu: () => ({ data: { phase: 'avant-lancement', launchAt: '2026-12-21T20:00:00+01:00', themeOfficiel: false }, isLoading: false }),
   phaseParDefaut: () => 'avant-lancement',
 }));
 

@@ -23,15 +23,15 @@ export const edition2027: Edition = {
     // Les deux masques, comédie et tragédie, retenus par les organisateurs.
     logo: '/logo-2027.jpg',
   },
-  // Le rallye est calé sur le ciel : il ouvre à l'instant du solstice d'hiver
-  // et ferme à celui de l'équinoxe de printemps. D'où les heures, qui ne sont
-  // pas des horaires de bureau. Heure de Paris, CET les deux fois (le passage
+  // Le rallye est calé sur le ciel : il ouvre le soir du solstice d'hiver
+  // (lancement avancé à 20 h 00, avant l'instant astronomique) et ferme à
+  // l'instant de l'équinoxe de printemps. Heure de Paris, CET les deux fois (le passage
   // à l'heure d'été 2027 n'a lieu que le 28 mars).
-  startsAt: '2026-12-21T21:50:00+01:00',
+  startsAt: '2026-12-21T20:00:00+01:00',
   endsAt: '2027-03-20T21:24:00+01:00',
   copy: {
     tagline: 'Édition Hiver 2027 · Le théâtre',
-    intro: "Vous êtes sur le site de l'édition 2027 du Rallye d'Hiver, qui lèvera le rideau au solstice d'hiver, le lundi 21 décembre 2026 à 21 h 50, et le baissera à l'équinoxe de printemps, le samedi 20 mars 2027 à 21 h 24.",
+    intro: "Vous êtes sur le site de l'édition 2027 du Rallye d'Hiver, qui lèvera le rideau au solstice d'hiver, le lundi 21 décembre 2026 à 20 h 00, et le baissera à l'équinoxe de printemps, le samedi 20 mars 2027 à 21 h 24.",
     duration: 'du 21 décembre 2026 au 20 mars 2027',
   },
   // Le vocabulaire du théâtre : les énigmes deviennent des intrigues, les
