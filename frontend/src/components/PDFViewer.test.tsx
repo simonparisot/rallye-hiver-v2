@@ -13,7 +13,8 @@ const rappels: {
   succes?: (pdf: unknown) => void;
   ouvrir?: () => void;
   peindre: Record<number, () => void>;
-} = { peindre: {} };
+  echouer: Record<number, () => void>;
+} = { peindre: {}, echouer: {} };
 
 jest.mock('react-pdf', () => {
   const R = require('react');
@@ -25,8 +26,14 @@ jest.mock('react-pdf', () => {
     return R.createElement('div', { 'data-testid': 'document' }, ouvert ? props.children : props.loading);
   };
   const Page = (props: any) => {
+    const [echec, setEchec] = R.useState(false);
     rappels.peindre[props.pageNumber] = props.onRenderSuccess;
-    return R.createElement('div', { 'data-testid': `page-${props.pageNumber}` });
+    // Comme react-pdf : getPage rejette → onLoadError, puis la prop `error` à la place de la page.
+    rappels.echouer[props.pageNumber] = () => {
+      setEchec(true);
+      props.onLoadError?.(new Error('getPage'));
+    };
+    return R.createElement('div', { 'data-testid': `page-${props.pageNumber}` }, echec ? props.error : null);
   };
   return { Document, Page, pdfjs: { version: '0.0.0', GlobalWorkerOptions: {} } };
 });
@@ -98,4 +105,21 @@ it('chargé avant 8 s : pas d’aide', async () => {
   act(() => jest.advanceTimersByTime(DELAI_CONNEXION_LENTE * 2));
   expect(screen.queryByTestId('pdf-chargement-aide')).toBeNull();
   expect(screen.getAllByRole('separator')).toHaveLength(2);
+});
+
+it.each([1, 3])('page 1 qui échoue à se charger (%i page(s)) : l’indicateur s’efface, message en français', async (n) => {
+  render(<PDFViewer pdfUrl="https://s3/x.pdf" nature="enigme" />);
+  act(() => rappels.progression!({ loaded: 1000, total: 1000 }));
+  await ouvrirDocument(n);
+  expect(screen.getByTestId('pdf-chargement')).toBeInTheDocument();
+
+  act(() => rappels.echouer[1]!());
+  expect(screen.queryByTestId('pdf-chargement')).toBeNull();
+  expect(screen.queryByRole('status')).toBeNull();
+  expect(screen.getByTestId('pdf-page-erreur')).toHaveTextContent("Cette page n'a pas pu être affichée.");
+  expect(screen.getByRole('link', { name: 'Télécharger le PDF' })).toHaveAttribute('href', 'https://s3/x.pdf');
+  expect(screen.queryByText(/Failed to load/)).toBeNull();
+  // L'aide « connexion lente » ne revient pas.
+  act(() => jest.advanceTimersByTime(DELAI_CONNEXION_LENTE * 2));
+  expect(screen.queryByTestId('pdf-chargement-aide')).toBeNull();
 });

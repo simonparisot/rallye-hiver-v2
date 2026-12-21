@@ -67,6 +67,17 @@ const IndicateurChargement: React.FC<{
   </div>
 );
 
+// Page qui n'a pas pu être chargée ou dessinée : un mot en français, et le
+// PDF à ouvrir directement (le message anglais de react-pdf sinon).
+const erreurPage = (pdfUrl: string) => (
+  <p className="pdf-page-erreur" data-testid="pdf-page-erreur">
+    Cette page n'a pas pu être affichée.{' '}
+    <a href={pdfUrl} target="_blank" rel="noopener noreferrer" className="pdf-download-link">
+      Télécharger le PDF
+    </a>
+  </p>
+);
+
 // Page pas encore dessinée : un emplacement muet, au plus une petite roue.
 const ATTENTE_PAGE = (
   <div className="pdf-page-attente" aria-hidden="true">
@@ -99,7 +110,8 @@ const PageDifferee: React.FC<{
   ratio: number;
   immediate: boolean;
   onPeinte?: () => void;
-}> = ({ numero, largeur, ratio, immediate, onPeinte }) => {
+  erreur: React.ReactNode;
+}> = ({ numero, largeur, ratio, immediate, onPeinte, erreur }) => {
   const emplacement = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(immediate);
 
@@ -141,8 +153,10 @@ const PageDifferee: React.FC<{
           className="pdf-page"
           width={largeur}
           loading={onPeinte ? null : ATTENTE_PAGE}
+          error={erreur}
           onRenderSuccess={onPeinte}
           onRenderError={onPeinte}
+          onLoadError={onPeinte}
         />
       )}
     </div>
@@ -328,8 +342,10 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title, nature }) => {
               className="pdf-page"
               width={largeurPage}
               loading={null}
+              error={erreurPage(pdfUrl)}
               onRenderSuccess={onPremierePeinte}
               onRenderError={onPremierePeinte}
+              onLoadError={onPremierePeinte}
             />
           )}
           {/* Plusieurs pages : elles se suivent, dans le défilement de la
@@ -355,6 +371,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({ pdfUrl, title, nature }) => {
                   ratio={ratios[i] ?? ratios[0] ?? RATIO_A4}
                   immediate={i === 0}
                   onPeinte={i === 0 ? onPremierePeinte : undefined}
+                  erreur={erreurPage(pdfUrl)}
                 />
               </React.Fragment>
             ))}

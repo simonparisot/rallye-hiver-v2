@@ -192,6 +192,15 @@
   white-space: nowrap;
 }
 
+.pdf-page-erreur {
+  margin: 0;
+  padding: 24px 16px;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
 /* Page pas encore dessinée : rien qui clignote, une petite roue pâle. */
 .pdf-page-attente {
   display: flex;
