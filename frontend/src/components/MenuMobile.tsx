@@ -4,6 +4,7 @@ import { Enigma, Parcours } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { accorder, useEdition } from '../editions';
 import ReglesDuJeu, { useReglesDuJeu } from './ReglesDuJeu';
+import { BoutonTelechargerTout, TelechargementTout } from './TelechargerTout';
 import './MenuMobile.css';
 
 /**
@@ -40,12 +41,14 @@ interface MenuMobileProps {
    */
   lance?: boolean;
   onAllerParcours?: () => void;
+  /** « Tout télécharger (PDF) », partagé avec le bouton de la page ; absent sans accès. */
+  telechargement?: TelechargementTout;
 }
 
 const MenuMobile: React.FC<MenuMobileProps> = ({
   section, acces, enigmas, parcours, enigmeId, parcoursId,
   onChoisirEnigme, onChoisirParcours, onAllerTroupe, onMotDePasse,
-  lance = true, onAllerParcours,
+  lance = true, onAllerParcours, telechargement,
 }) => {
   const { user, logout } = useAuth();
   const v = useEdition().vocabulaire;
@@ -195,6 +198,17 @@ const MenuMobile: React.FC<MenuMobileProps> = ({
                   </ul>
                 )}
               </section>
+
+              {/* --- Tout en un PDF : le tiroir reste ouvert pour suivre la progression --- */}
+              {telechargement && (
+                <section className="menu-section">
+                  <BoutonTelechargerTout
+                    telechargement={telechargement}
+                    className="telecharger-tout-menu"
+                    testId="menu-telecharger-tout"
+                  />
+                </section>
+              )}
 
               {/* --- Ma troupe --- */}
               <section className="menu-section">

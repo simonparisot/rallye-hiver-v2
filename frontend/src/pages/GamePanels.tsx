@@ -13,6 +13,7 @@ import CompteMenu from '../components/CompteMenu';
 import MenuMobile from '../components/MenuMobile';
 import ModaleMotDePasse from '../components/ModaleMotDePasse';
 import MessageRetourPaiement, { useRetourPaiement } from '../components/RetourPaiement';
+import { BoutonTelechargerTout, useTelechargementTout } from '../components/TelechargerTout';
 import { Enigma, Parcours } from '../types';
 import { getEnigmasWithProgress, getEnigmasPreview, getParcoursWithAccess, getParcoursPreview } from '../services/gameService';
 import { useStatutJeu, phaseParDefaut } from '../services/statutJeu';
@@ -121,6 +122,10 @@ const GamePanels: React.FC = () => {
     gcTime: 10 * 60 * 1000,
   });
 
+  // Un seul PDF de tout ce qui est lisible : intrigues renvoyées par le
+  // serveur, tournées ouvertes (après le lancement seulement).
+  const telechargement = useTelechargementTout(enigmas, parcours, lance);
+
   /* Tant que rien n'est choisi, la première intrigue est ouverte : arriver sur
      une zone de lecture vide n'apprenait rien, il fallait encore cliquer pour
      voir un énoncé. L'intrigue du jeu de l'oie s'affiche comme les autres
@@ -220,11 +225,19 @@ const GamePanels: React.FC = () => {
             lance={lance}
             onAllerParcours={() => setSection('parcours')}
             onMotDePasse={() => setModaleMdp(true)}
+            telechargement={hasAccess ? telechargement : undefined}
           />
         </div>
       </header>
 
       <main className="section-contenu">
+        {/* Réservé aux équipes qui ont accès au jeu, sur les deux sections de
+            lecture. Sur téléphone, le tiroir en porte aussi l'entrée. */}
+        {hasAccess && section !== 'equipe' && (
+          <div className="telecharger-tout-barre">
+            <BoutonTelechargerTout telechargement={telechargement} />
+          </div>
+        )}
         {/* Les trois sections restent montées : passer de l'une à l'autre ne
             relance pas les requêtes, et l'intrigue ouverte est retrouvée telle
             qu'on l'avait laissée. */}
