@@ -89,9 +89,10 @@ const ParcoursPanel: React.FC<ParcoursPanelProps> = ({ isExpanded, isCompact, on
   }, [idSelectionne]);
 
   // Le champ vide est arrêté par SaisieMotDePasse ; ici, on bloque le double envoi.
-  const envoyerMotDePasse = (motDePasse: string) => {
+  const envoyerMotDePasse = async (motDePasse: string) => {
     if (!selectedParcours || passwordMutation.isPending) return;
-    passwordMutation.mutate({ parcoursId: selectedParcours.id, password: motDePasse });
+    // L'échec est affiché par onError : la promesse sert au verrou du formulaire.
+    await passwordMutation.mutateAsync({ parcoursId: selectedParcours.id, password: motDePasse }).catch(() => {});
   };
 
   const handleDownload = (e: React.MouseEvent, parcours: Parcours) => {

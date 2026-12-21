@@ -12,7 +12,7 @@ import { User } from '../types';
 
 /* --- Le composant seul --- */
 
-function Banc({ onEnvoyer, enCours = false }: { onEnvoyer: (m: string) => void; enCours?: boolean }) {
+function Banc({ onEnvoyer, enCours = false }: { onEnvoyer: (m: string) => Promise<unknown>; enCours?: boolean }) {
   const [valeur, setValeur] = useState('');
   return (
     <SaisieMotDePasse
@@ -70,6 +70,26 @@ describe('SaisieMotDePasse', () => {
     fireEvent.click(screen.getByTestId('bouton'));
     expect(onEnvoyer).toHaveBeenCalledWith('rideau');
     expect(screen.queryByText(MESSAGE_CHAMP_VIDE)).not.toBeInTheDocument();
+  });
+
+  test('deux envois synchrones ne partent qu\'une fois ; le verrou est relâché à la fin de la requête', async () => {
+    let regler: () => void = () => {};
+    const onEnvoyer = jest.fn(() => new Promise<void>((r) => { regler = r; }));
+    render(<Banc onEnvoyer={onEnvoyer} />);
+    fireEvent.change(screen.getByTestId('champ'), { target: { value: 'rideau' } });
+    const formulaire = screen.getByTestId('champ').closest('form')!;
+
+    await act(async () => {
+      fireEvent.submit(formulaire);
+      fireEvent.submit(formulaire);
+      fireEvent.click(screen.getByTestId('bouton'));
+    });
+    expect(onEnvoyer).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('bouton')).not.toBeDisabled();
+
+    await act(async () => { regler(); });
+    await act(async () => { fireEvent.submit(formulaire); });
+    expect(onEnvoyer).toHaveBeenCalledTimes(2);
   });
 
   test('pendant l\'envoi : bouton actif, occupé, « Vérification… », pas de second envoi', () => {

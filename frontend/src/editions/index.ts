@@ -21,10 +21,10 @@ export const editionOfficielle: Edition =
   EDITIONS[process.env.REACT_APP_EDITION ?? ''] ?? edition2027;
 
 /**
- * Vrai si l'intrigue est celle du jeu de l'oie : elle mène à son plateau, et
- * n'a ni énoncé PDF ni mot de passe. Seul test à utiliser, partout où une
- * intrigue est choisie (liste, menu du téléphone, sélection automatique,
- * affichage) — le menu du téléphone l'ignorait et ouvrait son PDF.
+ * Vrai si l'intrigue est celle du jeu de l'oie. Elle s'affiche comme les
+ * autres, énoncé PDF compris, mais sans mot de passe ni souffleur : à leur
+ * place, un bouton mène à son plateau. Seul test à utiliser pour la
+ * reconnaître (badge de la liste, vue de l'intrigue).
  */
 export function estEnigmeOie(enigmaId: string | null | undefined): boolean {
   const idOie = editionOfficielle.enigmeOie?.enigmaId;

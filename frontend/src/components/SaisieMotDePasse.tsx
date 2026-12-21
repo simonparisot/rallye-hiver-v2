@@ -20,8 +20,11 @@ interface SaisieMotDePasseProps {
   id: string;
   valeur: string;
   onChange: (valeur: string) => void;
-  /** Appelé avec le mot de passe sans espaces autour, jamais avec un champ vide. */
-  onEnvoyer: (motDePasse: string) => void;
+  /**
+   * Appelé avec le mot de passe sans espaces autour, jamais avec un champ vide.
+   * La promesse rendue se règle avec la requête : le verrou est relâché là.
+   */
+  onEnvoyer: (motDePasse: string) => Promise<unknown>;
   enCours: boolean;
   libelleBouton: string;
   placeholder: string;
@@ -44,18 +47,30 @@ const SaisieMotDePasse: React.FC<SaisieMotDePasseProps> = ({
 }) => {
   const champ = useRef<HTMLInputElement>(null);
   const [vide, setVide] = useState(false);
+  // Verrou synchrone : deux envois dans la même tâche (double clic, Entrée
+  // répétée) partent avant que enCours ne soit rendu. Posé avant l'appel,
+  // relâché quand la requête est réglée.
+  const verrou = useRef(false);
   const idMessage = `${id}-erreur`;
 
   const envoyer = (e: React.FormEvent) => {
     e.preventDefault();
-    if (enCours) return;
+    if (enCours || verrou.current) return;
     const motDePasse = valeur.trim();
     if (!motDePasse) {
       setVide(true);
       champ.current?.focus();
       return;
     }
-    onEnvoyer(motDePasse);
+    verrou.current = true;
+    let requete: Promise<unknown>;
+    try {
+      requete = Promise.resolve(onEnvoyer(motDePasse));
+    } catch {
+      verrou.current = false;
+      return;
+    }
+    requete.catch(() => {}).finally(() => { verrou.current = false; });
   };
 
   return (

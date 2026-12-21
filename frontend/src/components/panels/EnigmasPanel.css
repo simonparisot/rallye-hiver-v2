@@ -561,6 +561,7 @@
 
 .submit-btn.enigma-oie-bouton {
   width: 100%;
+  font-family: var(--font-body);
   min-height: 56px;
   padding: 16px 24px;
   font-size: 19px;
