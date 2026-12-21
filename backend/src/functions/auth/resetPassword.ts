@@ -10,6 +10,45 @@ const cognito = new CognitoIdentityProviderClient({
 });
 
 /**
+ * Pourquoi le nouveau mot de passe est refusé, ou null s'il convient.
+ * Partagée par POST /auth/reset-password et par le minitel.
+ */
+export function faiblesseMotDePasse(newPassword: string): string | null {
+  if (newPassword.length < 8) {
+    return 'Password must be at least 8 characters long';
+  }
+
+  if (!/[A-Z]/.test(newPassword)) {
+    return 'Password must contain at least one uppercase letter';
+  }
+
+  if (!/[a-z]/.test(newPassword)) {
+    return 'Password must contain at least one lowercase letter';
+  }
+
+  if (!/[0-9]/.test(newPassword)) {
+    return 'Password must contain at least one number';
+  }
+
+  return null;
+}
+
+/**
+ * Pose le nouveau mot de passe avec le code reçu par e-mail. Partagée par
+ * POST /auth/reset-password et par le minitel. Les erreurs Cognito remontent.
+ */
+export async function confirmerReinitialisation(email: string, code: string, newPassword: string): Promise<void> {
+  await cognito.send(
+    new ConfirmForgotPasswordCommand({
+      ClientId: process.env.COGNITO_CLIENT_ID,
+      Username: email,
+      ConfirmationCode: code,
+      Password: newPassword,
+    })
+  );
+}
+
+/**
  * Reset password endpoint
  * Confirms password reset with verification code
  */
@@ -23,31 +62,13 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     }
 
     // Validate password strength
-    if (newPassword.length < 8) {
-      return error('Password must be at least 8 characters long', 400);
-    }
-
-    if (!/[A-Z]/.test(newPassword)) {
-      return error('Password must contain at least one uppercase letter', 400);
-    }
-
-    if (!/[a-z]/.test(newPassword)) {
-      return error('Password must contain at least one lowercase letter', 400);
-    }
-
-    if (!/[0-9]/.test(newPassword)) {
-      return error('Password must contain at least one number', 400);
+    const faiblesse = faiblesseMotDePasse(newPassword);
+    if (faiblesse) {
+      return error(faiblesse, 400);
     }
 
     // Confirm password reset
-    await cognito.send(
-      new ConfirmForgotPasswordCommand({
-        ClientId: process.env.COGNITO_CLIENT_ID,
-        Username: email,
-        ConfirmationCode: code,
-        Password: newPassword,
-      })
-    );
+    await confirmerReinitialisation(email, code, newPassword);
 
     return success({
       message: 'Password reset successful. You can now login with your new password',

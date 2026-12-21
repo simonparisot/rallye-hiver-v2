@@ -10,6 +10,19 @@ const cognito = new CognitoIdentityProviderClient({
 });
 
 /**
+ * Envoie par e-mail le code de réinitialisation du mot de passe. Partagée par
+ * POST /auth/forgot-password et par le minitel. Les erreurs Cognito remontent.
+ */
+export async function envoyerCodeReinitialisation(email: string): Promise<void> {
+  await cognito.send(
+    new ForgotPasswordCommand({
+      ClientId: process.env.COGNITO_CLIENT_ID,
+      Username: email,
+    })
+  );
+}
+
+/**
  * Forgot password endpoint
  * Initiates password reset flow by sending verification code to user's email
  */
@@ -23,12 +36,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     }
 
     // Initiate forgot password flow
-    await cognito.send(
-      new ForgotPasswordCommand({
-        ClientId: process.env.COGNITO_CLIENT_ID,
-        Username: email,
-      })
-    );
+    await envoyerCodeReinitialisation(email);
 
     return success({
       message: 'Password reset code sent to your email',

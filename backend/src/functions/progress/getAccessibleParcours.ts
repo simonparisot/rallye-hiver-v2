@@ -5,6 +5,39 @@ import { loadAccessContext, evaluateParcoursAccess, forPlayers } from '../../uti
 import { phasePourUtilisateur } from '../../utils/gamePhase';
 
 /**
+ * Les tournées publiées avec leur état pour l'équipe, triées par numéro.
+ * Partagé par GET /progress/parcours et par le minitel ; la phase est
+ * vérifiée par l'appelant.
+ */
+export async function tourneesPourEquipe(teamId: string): Promise<any[]> {
+  const [allParcours, accessRecords, context] = await Promise.all([
+    getAllParcours(),
+    getAllTeamParcoursAccess(teamId),
+    loadAccessContext(teamId),
+  ]);
+
+  const accessMap = new Map(
+    accessRecords.map((record: any) => [record.parcoursId, record])
+  );
+
+  return allParcours
+    .map((p: any) => {
+      const { isUnlocked, requiredEnigmas } = evaluateParcoursAccess(p, context);
+      const accessRecord: any = accessMap.get(p.parcoursId);
+      return {
+        ...forPlayers(p, { withPdf: isUnlocked }),
+        isUnlocked,
+        requiredEnigmas,
+        unlockedAt: isUnlocked ? accessRecord?.unlockedAt || null : null,
+        unlockedBy: accessRecord?.unlockedBy || [],
+        completed: accessRecord?.completed || false,
+        completedAt: accessRecord?.completedAt || null,
+      };
+    })
+    .sort((a: any, b: any) => a.parcoursNumber - b.parcoursNumber);
+}
+
+/**
  * Les tournées publiées, avec pour chacune son état pour l'équipe : ouverte ou
  * non, intrigues requises et résolues, réalisation (mot de passe trouvé).
  *
@@ -33,31 +66,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       return success({ teamId: user.teamId, parcours: [], accessibleParcours: [], count: 0, phase });
     }
 
-    const [allParcours, accessRecords, context] = await Promise.all([
-      getAllParcours(),
-      getAllTeamParcoursAccess(user.teamId),
-      loadAccessContext(user.teamId),
-    ]);
-
-    const accessMap = new Map(
-      accessRecords.map((record: any) => [record.parcoursId, record])
-    );
-
-    const parcours = allParcours
-      .map((p: any) => {
-        const { isUnlocked, requiredEnigmas } = evaluateParcoursAccess(p, context);
-        const accessRecord: any = accessMap.get(p.parcoursId);
-        return {
-          ...forPlayers(p, { withPdf: isUnlocked }),
-          isUnlocked,
-          requiredEnigmas,
-          unlockedAt: isUnlocked ? accessRecord?.unlockedAt || null : null,
-          unlockedBy: accessRecord?.unlockedBy || [],
-          completed: accessRecord?.completed || false,
-          completedAt: accessRecord?.completedAt || null,
-        };
-      })
-      .sort((a: any, b: any) => a.parcoursNumber - b.parcoursNumber);
+    const parcours = await tourneesPourEquipe(user.teamId);
 
     const accessibleParcours = parcours.filter((p: any) => p.isUnlocked);
 
