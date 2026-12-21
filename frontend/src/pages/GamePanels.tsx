@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { teamAPI } from '../services/api';
@@ -17,7 +18,7 @@ import { Enigma, Parcours } from '../types';
 import { getEnigmasWithProgress, getEnigmasPreview, getParcoursWithAccess, getParcoursPreview } from '../services/gameService';
 import { useStatutJeu, phaseParDefaut } from '../services/statutJeu';
 import './GamePanels.css';
-import { editionOfficielle, useEdition, Vocabulaire } from '../editions';
+import { editionOfficielle, estEnigmeOie, useEdition, Vocabulaire } from '../editions';
 
 /**
  * Les trois panneaux dépliants sont remplacés par une navigation par sections.
@@ -43,6 +44,7 @@ const GamePanels: React.FC = () => {
   const { user, loading } = useAuth();
   // L'édition affichée : logo et libellés suivent la bascule de thème.
   const edition = useEdition();
+  const navigate = useNavigate();
   const [section, setSection] = useState<Section>('enigmes');
   // La sélection remonte ici : sur téléphone, c'est le menu qui la pilote, et
   // il vit en dehors des panneaux.
@@ -128,11 +130,20 @@ const GamePanels: React.FC = () => {
      l'intrigue ne serait lu : on ne charge pas son PDF pour rien. */
   useEffect(() => {
     if (!hasAccess || enigmeId !== null) return;
-    const premiere = enigmas.find((e) => e.id !== editionOfficielle.enigmeOie?.enigmaId);
+    const premiere = enigmas.find((e) => !estEnigmeOie(e.id));
     if (premiere) setEnigmeId(premiere.id);
   }, [hasAccess, enigmeId, enigmas]);
 
-  const choisirEnigme = (e: Enigma) => { setEnigmeId(e.id); setSection('enigmes'); };
+  // Toute sélection passe par ici, celle du menu du téléphone comme celle de
+  // la liste : l'intrigue du jeu de l'oie mène à son plateau, jamais à un PDF.
+  const choisirEnigme = (e: Enigma) => {
+    if (estEnigmeOie(e.id) && editionOfficielle.enigmeOie) {
+      navigate(editionOfficielle.enigmeOie.route);
+      return;
+    }
+    setEnigmeId(e.id);
+    setSection('enigmes');
+  };
   const choisirParcours = (p: Parcours) => { setParcoursId(p.id); setSection('parcours'); };
 
   if (loading || statutEnCours || aOrienter) {

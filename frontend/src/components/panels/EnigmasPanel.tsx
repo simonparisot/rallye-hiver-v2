@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Enigma } from '../../types';
-import { accorder, editionOfficielle, setThemeOfficiel, useEdition } from '../../editions';
+import { accorder, editionOfficielle, estEnigmeOie, setThemeOfficiel, useEdition } from '../../editions';
 import { getEnigmasWithProgress, getEnigmasPreview, submitPasswordAttempt } from '../../services/gameService';
 import { teamAPI } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
@@ -59,8 +59,6 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
   // partagé. Elle reste une intrigue ordinaire dans cette liste, mais son entrée
   // mène au plateau au lieu d'ouvrir un PDF et un champ de mot de passe.
   const enigmeOie = editionOfficielle.enigmeOie;
-  const estEnigmeOie = (enigmaId: string) =>
-    !!enigmeOie?.enigmaId && enigmaId === enigmeOie.enigmaId;
 
   const { data: team } = useQuery({
     queryKey: ['team', user?.teamId],
@@ -282,7 +280,19 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
               ))}
             </div>
             <div className="enigma-viewer" data-testid="enigma-viewer">
-              {selectedEnigma ? (
+              {selectedEnigma && estEnigmeOie(selectedEnigma.id) ? (
+                // Garde de dernier recours : si l'intrigue du jeu de l'oie se
+                // retrouve sélectionnée, ni PDF ni mot de passe, un lien vers
+                // son plateau.
+                <div className="enigma-placeholder" data-testid="enigma-oie-lien">
+                  <p>{selectedEnigma.title} se joue sur le plateau partagé.</p>
+                  <p>
+                    <Link to={enigmeOie?.route ?? '/oie'} className="submit-btn submit-btn-principal">
+                      Ouvrir le plateau
+                    </Link>
+                  </p>
+                </div>
+              ) : selectedEnigma ? (
                 <div className="enigma-details" data-testid="enigma-details">
                   {selectedEnigma.isSolved && (
                     <div className="enigma-solved-banner" data-testid="enigma-solved-banner">
