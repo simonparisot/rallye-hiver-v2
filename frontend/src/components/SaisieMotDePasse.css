@@ -1,0 +1,120 @@
+/* ---------------------------------------------------------------------------
+   Champ de mot de passe et bouton : intrigues, préliminaires, tournées
+
+   Même hauteur, même police, même trait et même rayon pour les deux ; seul le
+   bouton est en gras. Le bouton n'a pas d'état grisé : il garde son aspect
+   pendant l'envoi (aria-busy), et un champ vide passe en erreur.
+   Couleurs et polices viennent toutes des variables du thème.
+   --------------------------------------------------------------------------- */
+.saisie-mdp-ligne {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.saisie-mdp-colonne-champ {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.saisie-mdp-champ,
+.saisie-mdp-bouton {
+  box-sizing: border-box;
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 16px;
+  /* 16 px : en dessous, Safari sur téléphone zoome sur le champ. */
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.25;
+  letter-spacing: normal;
+  border: var(--border-width-medium) solid;
+  border-radius: 8px;
+}
+
+.saisie-mdp-champ {
+  width: 100%;
+  font-weight: 400;
+  background: var(--theatre-scene);
+  color: var(--theatre-salle);
+  border-color: var(--theatre-coulisse);
+  scroll-margin-bottom: 16px;
+}
+
+.saisie-mdp-champ::placeholder {
+  color: var(--theatre-coulisse-pale);
+  opacity: 1;
+}
+
+.saisie-mdp-champ:focus-visible {
+  outline: 3px solid var(--theatre-comedie);
+  outline-offset: 1px;
+}
+
+/* Champ vide au moment d'envoyer. */
+.saisie-mdp-champ[aria-invalid='true'] {
+  border-color: var(--danger-color);
+  box-shadow: 0 0 0 1px var(--danger-color);
+}
+
+.saisie-mdp-champ[aria-invalid='true']:focus-visible {
+  outline-color: var(--danger-color);
+}
+
+.saisie-mdp-erreur {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  /* Même teinte que les messages d'erreur du site (App.css) : le rouge du
+     thème foncé vers l'encre, lisible sur le papier. */
+  color: color-mix(in srgb, var(--danger-color) 70%, var(--theatre-salle));
+}
+
+.saisie-mdp-bouton {
+  flex: 0 0 auto;
+  font-weight: var(--font-weight-fort);
+  white-space: nowrap;
+  /* Le bouton « Tester » porte le rouge du rideau ; la variante foncée est
+     celle des aplats qui portent du texte blanc. */
+  background: var(--theatre-tragedie-fonce);
+  border-color: var(--theatre-tragedie-fonce);
+  color: var(--theatre-scene);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.saisie-mdp-bouton:hover {
+  background: var(--theatre-tragedie-sombre);
+}
+
+.saisie-mdp-bouton:focus-visible {
+  outline: 3px solid var(--theatre-comedie);
+  outline-offset: 2px;
+}
+
+.saisie-mdp-bouton[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* Téléphone et tablette (même seuil que le menu) : champ et bouton empilés,
+   chacun sur toute la largeur. */
+@media (max-width: 860px) {
+  .saisie-mdp-ligne {
+    flex: 1 1 auto;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .saisie-mdp-bouton {
+    width: 100%;
+    white-space: normal;
+  }
+}

@@ -10,6 +10,7 @@ import PDFViewer from '../PDFViewer';
 import HintRequestSection from './HintRequestSection';
 import './EnigmasPanel.css';
 import ResultatTentative from '../ResultatTentative';
+import SaisieMotDePasse from '../SaisieMotDePasse';
 import { AnnonceLancementEnigmes } from './AnnonceLancement';
 import { CLE_STATUT_JEU, useStatutJeu, phaseParDefaut } from '../../services/statutJeu';
 
@@ -130,14 +131,14 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
     setAttemptNearMiss(false);
   }, [idSelectionne]);
 
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedEnigma || !password.trim()) return;
+  // Le champ vide est arrêté par SaisieMotDePasse ; ici, on bloque le double envoi.
+  const envoyerMotDePasse = async (motDePasse: string) => {
+    if (!selectedEnigma || passwordMutation.isPending) return;
 
     try {
       const result = await passwordMutation.mutateAsync({
         enigmaId: selectedEnigma.id,
-        password: password.trim(),
+        password: motDePasse,
       });
 
       setAttemptMessage(result.message);
@@ -300,28 +301,23 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
                       {enigmeOie?.titre && <p className="enigma-oie-titre">{enigmeOie.titre}</p>}
                     </div>
                   ) : (
-                  <form className="password-form password-form-compact" data-testid="enigma-password-form" onSubmit={handlePasswordSubmit}>
-                    <input
-                      type="text"
-                      placeholder={selectedEnigma.isSolved ? "Retester un mot de passe" : "Entrez le mot de passe"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="password-input"
-                      data-testid="enigma-password-input"
-                      disabled={passwordMutation.isPending}
-                    />
-                    <button
-                      type="submit"
-                      data-testid="enigma-submit"
-                      className="submit-btn submit-btn-principal"
-                      disabled={passwordMutation.isPending || !password.trim()}
-                    >
-                      {passwordMutation.isPending ? 'Envoi…' : 'Valider ma réponse'}
-                    </button>
-                    {/* Le souffleur se tient à côté du geste principal : une
-                        icône, et la fenêtre qu'elle ouvre. */}
-                    <HintRequestSection enigma={selectedEnigma} />
-                  </form>
+                  <SaisieMotDePasse
+                    key={selectedEnigma.id}
+                    id={`enigma-password-${selectedEnigma.id}`}
+                    className="password-form password-form-compact"
+                    testIdFormulaire="enigma-password-form"
+                    valeur={password}
+                    onChange={setPassword}
+                    onEnvoyer={envoyerMotDePasse}
+                    enCours={passwordMutation.isPending}
+                    libelleBouton="Valider ma réponse"
+                    placeholder={selectedEnigma.isSolved ? "Retester un mot de passe" : "Entrez le mot de passe"}
+                    testIdChamp="enigma-password-input"
+                    testIdBouton="enigma-submit"
+                    // Le souffleur se tient à côté du geste principal : une
+                    // icône, et la fenêtre qu'elle ouvre.
+                    apres={<HintRequestSection enigma={selectedEnigma} />}
+                  />
                   )}
                   <ResultatTentative
                     message={attemptMessage || null}

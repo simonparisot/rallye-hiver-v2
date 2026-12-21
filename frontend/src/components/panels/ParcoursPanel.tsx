@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { accorder, majuscule, useEdition } from '../../editions';
 import PDFViewer from '../PDFViewer';
 import ResultatTentative from '../ResultatTentative';
+import SaisieMotDePasse from '../SaisieMotDePasse';
 import './ParcoursPanel.css';
 
 interface ParcoursPanelProps {
@@ -86,10 +87,10 @@ const ParcoursPanel: React.FC<ParcoursPanelProps> = ({ isExpanded, isCompact, on
     setAttemptSuccess(false);
   }, [idSelectionne]);
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedParcours || !password.trim() || passwordMutation.isPending) return;
-    passwordMutation.mutate({ parcoursId: selectedParcours.id, password: password.trim() });
+  // Le champ vide est arrêté par SaisieMotDePasse ; ici, on bloque le double envoi.
+  const envoyerMotDePasse = (motDePasse: string) => {
+    if (!selectedParcours || passwordMutation.isPending) return;
+    passwordMutation.mutate({ parcoursId: selectedParcours.id, password: motDePasse });
   };
 
   const handleDownload = (e: React.MouseEvent, parcours: Parcours) => {
@@ -218,37 +219,26 @@ const ParcoursPanel: React.FC<ParcoursPanelProps> = ({ isExpanded, isCompact, on
                             Le mot de passe de {v.parcours.ce} n'est pas encore disponible
                           </p>
                         ) : (
-                          <form
+                          <SaisieMotDePasse
+                            key={selectedParcours.id}
+                            id="parcours-password-input"
                             className="parcours-password-form"
-                            data-testid="parcours-password-form"
-                            onSubmit={handlePasswordSubmit}
-                          >
-                            <label htmlFor="parcours-password-input" className="parcours-password-label">
-                              Mot de passe de fin de {v.parcours.singulier}
-                            </label>
-                            <div className="parcours-password-ligne">
-                              <input
-                                id="parcours-password-input"
-                                type="text"
-                                placeholder="Entrez le mot de passe"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                className="parcours-password-input"
-                                data-testid="parcours-password-input"
-                                autoComplete="off"
-                                autoCapitalize="characters"
-                                disabled={passwordMutation.isPending}
-                              />
-                              <button
-                                type="submit"
-                                data-testid="parcours-password-submit"
-                                className="parcours-password-submit"
-                                disabled={passwordMutation.isPending || !password.trim()}
-                              >
-                                {passwordMutation.isPending ? 'Envoi…' : 'Valider'}
-                              </button>
-                            </div>
-                          </form>
+                            testIdFormulaire="parcours-password-form"
+                            avant={
+                              <label htmlFor="parcours-password-input" className="parcours-password-label">
+                                Mot de passe de fin de {v.parcours.singulier}
+                              </label>
+                            }
+                            valeur={password}
+                            onChange={setPassword}
+                            onEnvoyer={envoyerMotDePasse}
+                            enCours={passwordMutation.isPending}
+                            libelleBouton="Valider"
+                            placeholder="Entrez le mot de passe"
+                            testIdChamp="parcours-password-input"
+                            testIdBouton="parcours-password-submit"
+                            autoCapitalize="characters"
+                          />
                         )}
                       </div>
                     </div>

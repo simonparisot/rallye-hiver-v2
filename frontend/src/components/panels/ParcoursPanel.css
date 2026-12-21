@@ -328,53 +328,11 @@
   color: var(--theatre-salle);
 }
 
-.parcours-password-ligne {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-}
 
-.parcours-password-input {
-  flex: 1 1 200px;
-  min-width: 0;
-  padding: 8px 12px;
-  /* 16 px : en dessous, Safari sur téléphone zoome sur le champ. */
-  font-size: 16px;
-  border: var(--border-width-thin) var(--border-style) var(--color-neutral-black);
-  border-radius: 6px;
-  background: var(--color-neutral-white);
-  color: var(--theatre-salle);
-}
 
-.parcours-password-input:focus {
-  outline: 2px solid var(--theatre-comedie);
-  outline-offset: 1px;
-}
 
-.parcours-password-submit {
-  flex: 0 0 auto;
-  padding: 8px 18px;
-  background: var(--theatre-comedie);
-  color: var(--color-neutral-white);
-  border: var(--border-width-thin) var(--border-style) var(--color-neutral-black);
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  font-family: var(--font-display);
-  letter-spacing: 1px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
 
-.parcours-password-submit:hover:not(:disabled) {
-  background: var(--theatre-comedie-sombre);
-}
 
-.parcours-password-submit:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 
 .parcours-password-indisponible {
   margin: 0;
@@ -406,10 +364,7 @@
     padding: 12px;
   }
 
-  /* Sur un écran étroit, le bouton passe sous le champ, sur toute la largeur. */
-  .parcours-password-submit {
-    flex: 1 1 100%;
-  }
+  /* Champ et bouton : voir SaisieMotDePasse.css. */
 }
 
 .parcours-pdf-container {

@@ -346,31 +346,9 @@
   background: var(--theatre-programme-2);
 }
 
-.password-form-compact .password-input {
-  flex: 1;
-  padding: 6px 12px;
-  font-size: 14px;
-  border: 1px solid #ddd;
-}
 
-.password-form-compact .submit-btn {
-  padding: 6px 16px;
-  font-size: 14px;
-}
 
-.password-input {
-  padding: 12px 16px;
-  border: 2px solid var(--theatre-programme-2);
-  border-radius: 8px;
-  font-size: 16px;
-  transition: all 0.2s;
-}
 
-.password-input:focus {
-  outline: none;
-  border-color: var(--theatre-comedie);
-  box-shadow: 0 0 0 3px rgba(23, 38, 63, .18);
-}
 
 .submit-btn {
   padding: 12px 24px;
@@ -475,15 +453,7 @@
     gap: 6px;
   }
 
-  .password-form-compact .password-input {
-    font-size: 14px;
-    padding: 8px 10px;
-  }
 
-  .password-form-compact .submit-btn {
-    font-size: 13px;
-    padding: 8px 14px;
-  }
 
   .attempt-message {
     font-size: 11px;
@@ -551,19 +521,10 @@
   cursor: pointer;
 }
 
-.submit-btn.submit-btn-principal:hover:not(:disabled) {
+.submit-btn.submit-btn-principal:hover {
   background: var(--theatre-tragedie-sombre, var(--color-primary-red));
 }
 
-.submit-btn.submit-btn-principal:disabled {
-  /* Le fond désactivé est celui de la barre qui le porte : sans trait, le
-     bouton disparaissait et l'on ne voyait plus où cliquer une fois le mot de
-     passe saisi. */
-  background: var(--theatre-scene);
-  color: var(--theatre-coulisse);
-  border: 1.5px dashed var(--theatre-filet);
-  cursor: not-allowed;
-}
 
 .submit-btn.submit-btn-principal:focus-visible {
   outline: 3px solid var(--theatre-comedie, var(--color-primary-blue));
