@@ -2,13 +2,16 @@ import React from 'react';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import GamePanels from '../pages/GamePanels';
-import { BoutonTelechargerTout, useTelechargementTout } from './TelechargerTout';
+import StatsPanel from './panels/StatsPanel';
+import { BoutonTelechargerTout, TelechargementTout, useTelechargementTout } from './TelechargerTout';
 import { teamAPI } from '../services/api';
+import { setThemeOfficiel } from '../editions';
 import { Enigma, Parcours, User } from '../types';
 
 /**
- * « Tout télécharger (PDF) » : réservé aux équipes payées, progression dans le
- * bouton, jamais deux assemblages à la fois.
+ * « Tout télécharger (PDF) » : dans « Mon équipe », à côté des règles et du
+ * lien Discord, réservé aux équipes payées ; progression dans le bouton,
+ * jamais deux assemblages à la fois.
  */
 
 // --- L'assemblage est simulé : on pilote sa progression et sa fin. ---
@@ -32,8 +35,13 @@ jest.mock('../services/statutJeu', () => ({
   useStatutJeu: () => ({ data: { phase: 'lance', launchAt: '2026-12-21T20:00:00+01:00', themeOfficiel: false }, isLoading: false }),
   phaseParDefaut: () => 'lance',
 }));
-jest.mock('../services/api', () => ({ teamAPI: { getTeam: jest.fn() } }));
+jest.mock('../services/api', () => ({
+  teamAPI: { getTeam: jest.fn(), listTeams: jest.fn(async () => ({ teams: [] })) },
+  userAPI: { getPendingRequests: jest.fn(async () => ({ requests: [] })) },
+  paymentAPI: { createCheckout: jest.fn() },
+}));
 jest.mock('../services/gameService', () => ({
+  getTeamStats: async () => null,
   getEnigmasWithProgress: async () => [{ id: 'e1', title: 'Première', order: 1, isSolved: false, pdfUrl: 'e1.pdf' }],
   getEnigmasPreview: async () => [],
   getParcoursWithAccess: async () => [],
@@ -41,7 +49,15 @@ jest.mock('../services/gameService', () => ({
 }));
 jest.mock('./panels/EnigmasPanel', () => () => null);
 jest.mock('./panels/ParcoursPanel', () => () => null);
-jest.mock('./panels/StatsPanel', () => () => null);
+// Pour GamePanels, StatsPanel dit seulement s'il a reçu le téléchargement ;
+// les tests de StatsPanel plus bas utilisent le vrai composant.
+let mockStatsReel = false;
+jest.mock('./panels/StatsPanel', () => {
+  const vrai = jest.requireActual('./panels/StatsPanel').default;
+  return (props: { telechargement?: unknown }) => (mockStatsReel
+    ? require("react").createElement(vrai, props)
+    : <div data-testid="stats-simule" data-telechargement={props.telechargement ? 'oui' : 'non'} />);
+});
 jest.mock('./panels/AnnonceLancement', () => ({ AnnonceLancementParcours: () => null }));
 jest.mock('./CompteMenu', () => () => null);
 jest.mock('./ModaleMotDePasse', () => () => null);
@@ -55,30 +71,77 @@ beforeEach(() => {
   mockProposer.mockReset();
   finir = null;
   getTeam.mockReset();
-  getTeam.mockImplementation(async (id: string) => ({ teamId: id, hasPaid: id === 't-paye' }));
+  getTeam.mockImplementation(async (id: string) => ({
+    teamId: id, teamName: 'Les Flocons', leaderId: 'u1', hasPaid: id === 't-paye',
+    members: [{ userId: 'u1', displayName: 'A' }], pendingRequests: [],
+  }));
 });
 
-describe('visibilité', () => {
+const payeur: User = { userId: 'u1', email: 'a@x.org', displayName: 'A', teamId: 't-paye', role: 'leader' };
+
+describe('GamePanels ne le confie à « Mon équipe » que pour une équipe payée', () => {
   const monter = async (user: User) => {
+    mockStatsReel = false;
     mockAuth = { user, loading: false };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><GamePanels /></QueryClientProvider>);
     await laisserRepondre();
   };
 
-  test('équipe payée : le bouton est là', async () => {
-    await monter({ userId: 'u1', email: 'a@x.org', displayName: 'A', teamId: 't-paye', role: 'leader' });
-    expect(screen.getByTestId('telecharger-tout')).toHaveTextContent('Tout télécharger (PDF)');
+  test('équipe payée : transmis, et plus de bouton au-dessus des sections', async () => {
+    await monter(payeur);
+    expect(await screen.findByTestId('stats-simule')).toHaveAttribute('data-telechargement', 'oui');
+    expect(screen.queryByTestId('telecharger-tout')).not.toBeInTheDocument();
   });
 
-  test('équipe non payée : pas de bouton', async () => {
+  test('équipe non payée : rien', async () => {
     await monter({ userId: 'u2', email: 'b@x.org', displayName: 'B', teamId: 't-impaye', role: 'member' });
-    expect(screen.queryByTestId('telecharger-tout')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('stats-simule')).toHaveAttribute('data-telechargement', 'non');
   });
 
-  test('sans équipe : pas de bouton', async () => {
+  test('sans équipe : rien', async () => {
     await monter({ userId: 'u3', email: 'c@x.org', displayName: 'C', teamId: null, role: null });
+    expect(await screen.findByTestId('stats-simule')).toHaveAttribute('data-telechargement', 'non');
+  });
+});
+
+describe('« Mon équipe » : la rangée des actions', () => {
+  const faux: TelechargementTout = {
+    etat: { phase: 'repos' }, lancer: jest.fn(), libelle: 'Tout télécharger (PDF)', message: null, enCours: false,
+  };
+  const monter = async (user: User, telechargement?: TelechargementTout) => {
+    mockStatsReel = true;
+    mockAuth = { user, loading: false };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><StatsPanel isCompact={false} telechargement={telechargement} /></QueryClientProvider>);
+    await laisserRepondre();
+  };
+  afterEach(() => act(() => setThemeOfficiel(false)));
+
+  test('habillage officiel : règles, Discord et téléchargement côte à côte', async () => {
+    act(() => setThemeOfficiel(true));
+    await monter(payeur, faux);
+    const rangee = await screen.findByTestId('tableau-actions');
+    expect(rangee).toContainElement(screen.getByTestId('regles-ouvrir'));
+    expect(rangee).toContainElement(screen.getByTestId('lien-discord'));
+    expect(rangee).toContainElement(screen.getByTestId('telecharger-tout'));
+  });
+
+  test('habillage neutre : le téléchargement seul', async () => {
+    act(() => setThemeOfficiel(false));
+    await monter(payeur, faux);
+    const rangee = await screen.findByTestId('tableau-actions');
+    expect(rangee).toContainElement(screen.getByTestId('telecharger-tout'));
+    expect(screen.queryByTestId('regles-ouvrir')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lien-discord')).not.toBeInTheDocument();
+  });
+
+  test('équipe non payée : pas de bouton, ni de rangée sous le neutre', async () => {
+    act(() => setThemeOfficiel(false));
+    await monter({ userId: 'u2', email: 'b@x.org', displayName: 'B', teamId: 't-impaye', role: 'member' });
+    expect(await screen.findByTestId('stats-panel')).toBeInTheDocument();
     expect(screen.queryByTestId('telecharger-tout')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('tableau-actions')).not.toBeInTheDocument();
   });
 });
 

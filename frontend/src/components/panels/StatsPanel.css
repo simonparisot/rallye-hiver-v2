@@ -985,41 +985,71 @@
   font-size: inherit;
 }
 
-/* --- Sous le titre : les règles du jeu et, sous le thème officiel,
-   l'invitation au serveur Discord. Le bouton des règles garde son allure ;
-   la rangée reprend sa marge pour que les deux s'alignent. --- */
+/* --- Sous le titre : les actions du tableau de bord ---
+   Les règles du jeu et l'invitation Discord (thème officiel seulement), et
+   « Tout télécharger (PDF) » (toute équipe payée). Les trois partagent une
+   seule allure : le cartouche de « Ma troupe », papier cerné d'encre, sans
+   aplat de couleur qui en ferait ressortir un. Même hauteur, même largeur :
+   des colonnes égales, qui gardent leur taille quand il n'y a qu'un bouton
+   (habillage neutre) et passent les unes sous les autres sur téléphone.
+   Texte --theatre-salle sur --theatre-scene : 15,2:1 sous l'officiel, 16,0:1
+   sous le neutre ; au survol, sur --theatre-programme-2 : 13,3:1 et 13,8:1. */
 .tableau-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  align-items: start;
+  gap: 12px;
+  max-width: 940px;
   margin: 10px 0 20px;
 }
-.tableau-actions .regles-ouvrir { margin: 0; }
 
-.tableau-discord {
-  display: inline-flex;
+.tableau-actions .regles-ouvrir,
+.tableau-actions .tableau-discord,
+.tableau-actions .telecharger-tout-bouton {
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  width: 100%;
   min-height: 44px;
+  margin: 0;
   padding: 9px 16px;
   box-sizing: border-box;
-  /* Aplat foncé : le texte blanc y tient 5,97:1 sous le thème officiel
-     (le vermillon --theatre-tragedie n'en donnait que 4,13). */
-  background: var(--theatre-tragedie-fonce);
-  color: var(--theatre-scene);
+  cursor: pointer;
+  background: var(--theatre-scene);
+  color: var(--theatre-salle);
   border: var(--border-width-medium) var(--border-style) var(--theatre-salle);
   border-radius: 999px;
   box-shadow: var(--ombre-affiche);
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: var(--font-weight-fort);
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
+  /* Sur une ligne : « Rejoindre le foyer sur Discord » tient dans 290 px. */
+  white-space: nowrap;
 }
-/* Survol plus sombre que le repos (8,03:1 sous le thème officiel). */
-.tableau-discord:hover { background: color-mix(in srgb, var(--theatre-tragedie-fonce) 75%, var(--theatre-salle)); }
-.tableau-discord:focus-visible { outline: 3px solid var(--theatre-dorure); outline-offset: 2px; }
-.tableau-discord svg { width: 17px; height: 17px; flex: none; }
+.tableau-actions .regles-ouvrir:hover,
+.tableau-actions .tableau-discord:hover,
+.tableau-actions .telecharger-tout-bouton:hover { background: var(--theatre-programme-2); }
+.tableau-actions .regles-ouvrir:focus-visible,
+.tableau-actions .tableau-discord:focus-visible,
+.tableau-actions .telecharger-tout-bouton:focus-visible { outline: 3px solid var(--theatre-tragedie); outline-offset: 2px; }
+.tableau-actions .regles-ouvrir svg,
+.tableau-actions .tableau-discord svg,
+.tableau-actions .telecharger-tout-bouton svg { width: 17px; height: 17px; flex: none; }
+
+/* Le bouton de téléchargement porte sa ligne d'état dessous. */
+.tableau-actions .telecharger-tout { align-items: stretch; }
+.tableau-actions .telecharger-tout-message { text-align: center; }
+
+@media (max-width: 860px) {
+  .tableau-actions { grid-template-columns: 1fr; max-width: none; }
+  .tableau-actions .regles-ouvrir,
+  .tableau-actions .tableau-discord,
+  .tableau-actions .telecharger-tout-bouton { white-space: normal; }
+}
 
 /* ---------------------------------------------------------------------------
    Détrompeur : une équipe au nom proche existe déjà

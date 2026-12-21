@@ -10,6 +10,7 @@ import { getErrorMessage } from '../../utils/errorMessages';
 import { estDejaEnEquipe, useRelectureAdhesion, useResynchroEquipe } from '../../utils/resynchroEquipe';
 import { TeamListItem } from '../../types';
 import { BoutonReglesDuJeu, useReglesDuJeu } from '../ReglesDuJeu';
+import { BoutonTelechargerTout, TelechargementTout } from '../TelechargerTout';
 import './StatsPanel.css';
 
 /** Au-delà, on renonce à chercher les équipes proches et on crée. */
@@ -21,6 +22,8 @@ interface StatsPanelProps {
   /** Retour de Stripe réussi, paiement pas encore confirmé par le serveur :
       pas de bouton « Payer maintenant », qui inviterait à payer deux fois. */
   paiementRecu?: boolean;
+  /** « Tout télécharger (PDF) » : fourni pour une équipe payée seulement. */
+  telechargement?: TelechargementTout;
 }
 
 /**
@@ -57,17 +60,22 @@ async function copierTexte(texte: string): Promise<boolean> {
 /**
  * Les règles du jeu et l'invitation au serveur Discord de l'édition, sous le
  * thème officiel seulement : les règles comme le serveur (salons,
- * vocabulaire) dévoilent le thème.
+ * vocabulaire) dévoilent le thème. Le téléchargement de tous les PDF, lui,
+ * est là pour toute équipe payée, sous les deux habillages : sous le neutre,
+ * il est seul dans la rangée.
  */
-const ActionsTableau: React.FC<{ retourFocus: React.RefObject<HTMLElement | null> }> = ({ retourFocus }) => {
+const ActionsTableau: React.FC<{
+  retourFocus: React.RefObject<HTMLElement | null>;
+  telechargement?: TelechargementTout;
+}> = ({ retourFocus, telechargement }) => {
   const officiel = useThemeOfficiel();
   const lienDiscord = officiel ? editionOfficielle.lienDiscord : undefined;
   // Sous l'habillage neutre, ni règles ni lien : rien à afficher, pas même
   // la rangée et sa marge.
   const regles = useReglesDuJeu();
-  if (!regles && !lienDiscord) return null;
+  if (!regles && !lienDiscord && !telechargement) return null;
   return (
-    <div className="tableau-actions">
+    <div className="tableau-actions" data-testid="tableau-actions">
       <BoutonReglesDuJeu retourFocus={retourFocus} />
       {lienDiscord && (
         <a
@@ -85,11 +93,12 @@ const ActionsTableau: React.FC<{ retourFocus: React.RefObject<HTMLElement | null
           <span className="visually-hidden"> (nouvel onglet)</span>
         </a>
       )}
+      {telechargement && <BoutonTelechargerTout telechargement={telechargement} />}
     </div>
   );
 };
 
-const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, paiementRecu = false }) => {
+const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, paiementRecu = false, telechargement }) => {
   const { user, logout, refreshUser } = useAuth();
   const v = useEdition().vocabulaire;
   const queryClient = useQueryClient();
@@ -472,7 +481,7 @@ const StatsPanel: React.FC<StatsPanelProps> = ({ isCompact, hideStats = false, p
     <div data-testid="stats-panel" className={`stats-panel ${isCompact ? 'panel-compact' : ''}`}>
       <div className="panel-header">
         <h2 ref={titreRef} tabIndex={-1}>{!user?.teamId ? `Bienvenue, ${user?.displayName}\u00a0!` : 'Tableau de bord'}</h2>
-        {!isCompact && <ActionsTableau retourFocus={titreRef} />}
+        {!isCompact && <ActionsTableau retourFocus={titreRef} telechargement={telechargement} />}
       </div>
       <div className="panel-content">
         {/* Compact View */}
