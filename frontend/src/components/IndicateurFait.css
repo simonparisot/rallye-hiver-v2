@@ -1,0 +1,48 @@
+/* ---------------------------------------------------------------------------
+   « Résolue » / « Réalisée » dans les listes : discret, jamais coupé
+
+   L'entrée résolue garde le rendu des autres (fond, trait, couleur, pastille) ;
+   seul ce petit signe la distingue. Il ne rétrécit pas et ne passe jamais à la
+   ligne : c'est le titre, à côté, qui se termine par une ellipse.
+   --------------------------------------------------------------------------- */
+.indicateur-fait {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  color: var(--etat-resolu-libelle);
+  line-height: 1;
+}
+
+.indicateur-fait-libelle {
+  font-size: 10.5px;
+  font-weight: var(--font-weight-fort);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.indicateur-fait-coche {
+  display: none;
+  font-size: 15px;
+  font-weight: var(--font-weight-fort);
+}
+
+/* Téléphone et tablette (seuil du menu) : la coche seule ; le libellé reste
+   pour les lecteurs d'écran. */
+@media (max-width: 860px) {
+  .indicateur-fait-libelle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .indicateur-fait-coche {
+    display: inline;
+  }
+}

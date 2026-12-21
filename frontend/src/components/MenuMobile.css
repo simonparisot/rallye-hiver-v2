@@ -164,7 +164,6 @@
     font-weight: var(--font-weight-fort, 700);
     box-shadow: var(--ombre-affiche);
   }
-  .menu-ligne-faite { color: var(--theatre-coulisse); }
   .menu-numero {
     flex: none;
     min-width: 24px;
@@ -178,21 +177,16 @@
     font-size: 12px;
     font-weight: var(--font-weight-fort, 700);
   }
-  /* Même langage que la liste des intrigues : cercle vermillon tant que ce n'est
-     pas résolu, disque vert une fois fait. Les tournées gardent leur pastille
-     pleine, ils n'ont jamais eu d'état intermédiaire à dire. */
+  /* Même pastille pour toutes les intrigues, résolues ou non : seule la coche
+     dit qu'elle est résolue. Les tournées gardent leur pastille pleine. */
   .menu-numero-a-faire {
     background: var(--etat-tente-fond);
     color: var(--etat-tente-texte);
     border: 2px solid var(--etat-tente-trait);
   }
-  .menu-ligne-faite .menu-numero {
-    background: var(--etat-resolu-fond);
-    color: var(--etat-resolu-texte);
-    border: 0;
-  }
   .menu-libelle {
     flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

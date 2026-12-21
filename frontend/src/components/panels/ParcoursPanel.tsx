@@ -8,6 +8,7 @@ import { accorder, majuscule, useEdition } from '../../editions';
 import PDFViewer from '../PDFViewer';
 import ResultatTentative from '../ResultatTentative';
 import SaisieMotDePasse from '../SaisieMotDePasse';
+import IndicateurFait from '../IndicateurFait';
 import './ParcoursPanel.css';
 
 interface ParcoursPanelProps {
@@ -146,13 +147,13 @@ const ParcoursPanel: React.FC<ParcoursPanelProps> = ({ isExpanded, isCompact, on
               <div
                 key={parcours.id}
                 data-testid={`parcours-card-${parcours.order}`}
-                className={`parcours-item-compact ${parcours.isCompleted ? 'completed' : ''} ${!hasAccess || !parcours.isUnlocked ? 'locked' : ''}`}
+                className={`parcours-item-compact ${!hasAccess || !parcours.isUnlocked ? 'locked' : ''}`}
                 onClick={() => hasAccess && handleParcoursSelect(parcours)}
               >
                 <span className="parcours-number">{index + 1}</span>
-                <span className="parcours-title-compact">{parcours.title}</span>
+                <span className="parcours-title-compact" title={parcours.title}>{parcours.title}</span>
                 {hasAccess && !parcours.isUnlocked && <VerrouCompteur parcours={parcours} />}
-                {parcours.isCompleted && <span className="completed-badge-small" data-testid={`parcours-completed-badge-${parcours.order}`}>{majuscule(realisee)}</span>}
+                {parcours.isCompleted && <IndicateurFait libelle={realisee} testId={`parcours-completed-badge-${parcours.order}`} />}
               </div>
             ))}
           </div>
@@ -165,14 +166,15 @@ const ParcoursPanel: React.FC<ParcoursPanelProps> = ({ isExpanded, isCompact, on
                   key={parcours.id}
                   data-testid={`parcours-card-${parcours.order}`}
                   className={`parcours-item ${selectedParcours?.id === parcours.id ? 'active' : ''} ${
-                    parcours.isCompleted ? 'completed' : ''
-                  } ${hasAccess && !parcours.isUnlocked ? 'locked' : ''}`}
+                    hasAccess && !parcours.isUnlocked ? 'locked' : ''
+                  }`}
                   onClick={() => handleParcoursSelect(parcours)}
                 >
                   <div className="parcours-header-item">
                     <span className="parcours-number">{index + 1}</span>
-                    <span className="parcours-title">{parcours.title}</span>
+                    <span className="parcours-title" title={parcours.title}>{parcours.title}</span>
                     {hasAccess && !parcours.isUnlocked && <VerrouCompteur parcours={parcours} />}
+                    {parcours.isCompleted && <IndicateurFait libelle={realisee} testId={`parcours-completed-badge-${parcours.order}`} />}
                     {parcours.pdfUrl && selectedParcours?.id === parcours.id && (
                       <button
                         data-testid={`parcours-download-button-${parcours.order}`}
@@ -188,11 +190,6 @@ const ParcoursPanel: React.FC<ParcoursPanelProps> = ({ isExpanded, isCompact, on
                       </button>
                     )}
                   </div>
-                  {parcours.isCompleted && (
-                    <div className="parcours-meta">
-                      <span className="completed-badge" data-testid={`parcours-completed-badge-${parcours.order}`}>{majuscule(realisee)}</span>
-                    </div>
-                  )}
                 </div>
               ))}
             </div>

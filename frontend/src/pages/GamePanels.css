@@ -145,10 +145,8 @@
    reste ici que la forme propre à l'affiche — le cartouche cerné d'un trait,
    posé sur une ombre nette.
 
-   La hiérarchie est volontairement inversée par rapport à l'usage : ce qui est
-   résolu s'efface, ce qui reste à faire ressort. À mi-saison, douze intrigues sur
-   vingt sont résolues ; les mettre en avant reviendrait à noyer les huit qui
-   demandent encore du travail. */
+   Une entrée résolue a le même cartouche que les autres : seul un petit signe
+   la distingue (étiquette sur ordinateur, coche sur téléphone). */
 .section .enigma-panel,
 .section .parcours-panel,
 .section .stats-panel {
@@ -179,33 +177,8 @@
   background: var(--theatre-scene);
 }
 
-/* Fait : en retrait. Pas d'ombre, pas de trait franc, un papier plus sourd. */
-.section .enigma-item.solved,
-.section .enigma-item-compact.solved,
-.section .parcours-item.completed,
-.section .parcours-item-compact.completed {
-  background: var(--theatre-programme-2);
-  border-color: var(--theatre-filet);
-  border-left: 2px solid var(--theatre-filet);
-  box-shadow: none;
-}
-.section .enigma-item.solved:hover,
-.section .enigma-item-compact.solved:hover,
-.section .parcours-item.completed:hover,
-.section .parcours-item-compact.completed:hover {
-  transform: none;
-  box-shadow: none;
-  /* Un cran plus sourd que le papier en retrait, dans la teinte du thème
-     (sous le thème officiel, on retrouve l'ancien #F2E9D6). */
-  background: color-mix(in srgb, var(--theatre-programme-2) 65%, var(--theatre-filet));
-}
-.section .enigma-item.solved .enigma-title,
-.section .enigma-item-compact.solved .enigma-title-compact,
-.section .parcours-item.completed .parcours-title,
-.section .parcours-item-compact.completed .parcours-title-compact {
-  color: var(--theatre-coulisse);
-  font-weight: 600;
-}
+/* Fait : rendu identique aux autres cartouches (demande de Simon). Seul un
+   petit signe le dit, voir components/IndicateurFait.css. */
 
 /* Verrouillé : le trait se fait pointillé, comme une affiche pas encore collée. */
 .section .enigma-item-compact.locked,
@@ -225,9 +198,7 @@
    droite. Une ombre de la même teinte que le filet la prolonge au lieu de la
    concurrencer. */
 .section .enigma-item.active,
-.section .parcours-item.active,
-.section .enigma-item.solved.active,
-.section .parcours-item.completed.active {
+.section .parcours-item.active {
   background: var(--theatre-scene);
   border-color: var(--theatre-tragedie);
   box-shadow: 5px 5px 0 var(--theatre-tragedie-sombre);

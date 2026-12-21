@@ -58,11 +58,6 @@
   box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.15);
 }
 
-.parcours-item-compact.completed {
-  background: var(--theatre-fait-pale);
-  border-left: 4px solid var(--theatre-fait);
-  border-left-color: var(--color-neutral-black);
-}
 
 .parcours-item-compact.unlocked {
   background: color-mix(in srgb, var(--theatre-dorure) 20%, var(--theatre-scene));
@@ -104,6 +99,7 @@
 
 .parcours-title-compact {
   flex: 1;
+  min-width: 0;
   font-size: 14px;
   color: var(--theatre-salle);
   overflow: hidden;
@@ -167,10 +163,6 @@
   box-shadow: 0 4px 12px color-mix(in srgb, var(--theatre-dorure) 20%, var(--theatre-scene));
 }
 
-.parcours-item.completed {
-  background: var(--theatre-fait-pale);
-  border-left: 4px solid var(--theatre-fait);
-}
 
 .parcours-item.unlocked {
   background: color-mix(in srgb, var(--theatre-dorure) 20%, var(--theatre-scene));
@@ -198,8 +190,18 @@
   gap: 4px;
 }
 
+.parcours-header-item > * {
+  flex-shrink: 0;
+}
+
+/* Une seule ligne avec le numéro : le titre se termine par une ellipse. */
 .parcours-title {
-  flex: 1;
+  flex: 1 1 auto;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   color: var(--color-neutral-black);
   font-size: 16px;
@@ -540,13 +542,6 @@
   }
 }
 
-/* Une tournée réalisée : la pastille passe au vert en retrait. */
-.parcours-item.completed .parcours-number,
-.parcours-item-compact.completed .parcours-number {
-  background: var(--etat-resolu-fond);
-  color: var(--etat-resolu-texte);
-  border-color: var(--etat-resolu-fond);
-}
 
 /* --- Tournées débloquées par les intrigues --- */
 

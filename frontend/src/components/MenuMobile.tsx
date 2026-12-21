@@ -141,13 +141,13 @@ const MenuMobile: React.FC<MenuMobileProps> = ({
                       <li key={e.id}>
                         <button
                           type="button"
-                          className={`menu-ligne ${e.isSolved ? 'menu-ligne-faite' : ''}`}
+                          className="menu-ligne"
                           aria-current={section === 'enigmes' && e.id === enigmeId}
                           onClick={() => choisirEnigme(e)}
                         >
-                          <span className={`menu-numero ${e.isSolved ? '' : 'menu-numero-a-faire'}`}>{e.order}</span>
-                          <span className="menu-libelle">{e.title}</span>
-                          {e.isSolved && <span className="menu-coche" aria-label={accorder(v.enigme, 'résolue', 'résolu')}>✓</span>}
+                          <span className="menu-numero menu-numero-a-faire">{e.order}</span>
+                          <span className="menu-libelle" title={e.title}>{e.title}</span>
+                          {e.isSolved && <span className="menu-coche" role="img" aria-label={accorder(v.enigme, 'résolue', 'résolu')}>✓</span>}
                         </button>
                       </li>
                     ))}
@@ -182,13 +182,13 @@ const MenuMobile: React.FC<MenuMobileProps> = ({
                       <li key={p.id}>
                         <button
                           type="button"
-                          className={`menu-ligne ${p.isCompleted ? 'menu-ligne-faite' : ''}`}
+                          className="menu-ligne"
                           aria-current={section === 'parcours' && p.id === parcoursId}
                           onClick={() => choisirParcours(p)}
                         >
                           <span className="menu-numero">{p.order || i + 1}</span>
-                          <span className="menu-libelle">{p.title}</span>
-                          {p.isCompleted && <span className="menu-coche" aria-label={accorder(v.parcours, 'réalisée', 'réalisé')}>✓</span>}
+                          <span className="menu-libelle" title={p.title}>{p.title}</span>
+                          {p.isCompleted && <span className="menu-coche" role="img" aria-label={accorder(v.parcours, 'réalisée', 'réalisé')}>✓</span>}
                         </button>
                       </li>
                     ))}

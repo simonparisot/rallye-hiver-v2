@@ -11,6 +11,7 @@ import HintRequestSection from './HintRequestSection';
 import './EnigmasPanel.css';
 import ResultatTentative from '../ResultatTentative';
 import SaisieMotDePasse from '../SaisieMotDePasse';
+import IndicateurFait from '../IndicateurFait';
 import { AnnonceLancementEnigmes } from './AnnonceLancement';
 import { CLE_STATUT_JEU, useStatutJeu, phaseParDefaut } from '../../services/statutJeu';
 
@@ -27,28 +28,12 @@ interface EnigmasPanelProps {
   onSelectionner?: (enigma: Enigma) => void;
 }
 
-/**
- * État d'une intrigue du point de vue du participant.
- *
- * Rien ne distinguait jusqu'ici une intrigue résolue d'une intrigue jamais ouverte :
- * les vingt cartes étaient identiques, et retrouver où l'on en était supposait
- * de toutes les parcourir.
+/*
+ * Une intrigue résolue s'affiche exactement comme les autres dans la liste :
+ * même cartouche, même pastille. Seul un petit signe la distingue (étiquette
+ * « Résolue » sur ordinateur, coche sur téléphone) : voir IndicateurFait.
+ * Le titre tient sur une ligne avec son numéro et finit par une ellipse.
  */
-type EtatEnigme = 'resolue' | 'a-faire';
-
-// Deux états, pas trois. La pastille distinguait aussi les intrigues commencées
-// des intrigues jamais ouvertes : une nuance que personne ne pouvait deviner et
-// qui mettait trois couleurs sur une liste de vingt lignes. Reste ce qui
-// compte, et qui se lit sans légende : à faire, ou fait.
-function etatDe(enigma: { isSolved: boolean }): EtatEnigme {
-  return enigma.isSolved ? 'resolue' : 'a-faire';
-}
-
-function libelleEtat(enigma: { isSolved: boolean }): string | null {
-  // Seule la résolution est annoncée. Le décompte des essais mettait un score
-  // sous les yeux à chaque coup d'œil, là où le jeu se joue sur trois mois.
-  return enigma.isSolved ? 'Résolue' : null;
-}
 
 const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onExpand, selectionId, onSelectionner }) => {
   const { user } = useAuth();
@@ -56,6 +41,7 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
   const navigate = useNavigate();
   const editionAffichee = useEdition();
   const v = editionAffichee.vocabulaire;
+  const resolue = accorder(v.enigme, 'résolue', 'résolu');
 
   // Édition 2027 : une des vingt intrigues se joue sur un plateau de jeu de l'oie
   // partagé. Elle s'affiche comme les autres, énoncé PDF compris, mais à la
@@ -213,18 +199,15 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
               <div
                 key={enigma.id}
                 data-testid={`enigma-card-${enigma.order}`}
-                className={`enigma-item-compact etat-${etatDe(enigma)} ${enigma.isSolved ? 'solved' : ''} ${!hasAccess ? 'locked' : ''}`}
+                className={`enigma-item-compact ${!hasAccess ? 'locked' : ''}`}
                 onClick={() => hasAccess && handleEnigmaSelect(enigma)}
               >
-                <span className={`enigma-number pastille-${etatDe(enigma)}`}>{enigma.order}</span>
-                <span className="enigma-title-compact">{enigma.title}</span>
+                <span className="enigma-number pastille-a-faire">{enigma.order}</span>
+                <span className="enigma-title-compact" title={enigma.title}>{enigma.title}</span>
                 {estEnigmeOie(enigma.id) && (
                   <span className="enigma-oie-badge" data-testid={`enigma-oie-badge-${enigma.order}`}>Plateau</span>
                 )}
-                {libelleEtat(enigma) && (
-                  <span className={`enigma-etat etat-${etatDe(enigma)}`}>{libelleEtat(enigma)}</span>
-                )}
-                {enigma.isSolved && <span className="solved-badge-small visually-hidden" data-testid={`enigma-solved-badge-${enigma.order}`}>Résolu</span>}
+                {enigma.isSolved && <IndicateurFait libelle={resolue} testId={`enigma-solved-badge-${enigma.order}`} />}
               </div>
             ))}
           </div>
@@ -236,22 +219,18 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
                 <div
                   key={enigma.id}
                   data-testid={`enigma-card-${enigma.order}`}
-                  className={`enigma-item etat-${etatDe(enigma)} ${selectedEnigma?.id === enigma.id ? 'active' : ''} ${
-                    enigma.isSolved ? 'solved' : ''
-                  }`}
+                  className={`enigma-item ${selectedEnigma?.id === enigma.id ? 'active' : ''}`}
                   onClick={() => handleEnigmaSelect(enigma)}
                 >
                   <div className="enigma-header-item">
-                    <span className={`enigma-number pastille-${etatDe(enigma)}`}>{enigma.order}</span>
-                    <span className="enigma-title">{enigma.title}</span>
+                    <span className="enigma-number pastille-a-faire">{enigma.order}</span>
+                    <span className="enigma-title" title={enigma.title}>{enigma.title}</span>
                     {estEnigmeOie(enigma.id) && (
                       <span className="enigma-oie-badge" data-testid={`enigma-oie-badge-${enigma.order}`}>
                         Plateau partagé
                       </span>
                     )}
-                    {libelleEtat(enigma) && (
-                  <span className={`enigma-etat etat-${etatDe(enigma)}`}>{libelleEtat(enigma)}</span>
-                )}
+                    {enigma.isSolved && <IndicateurFait libelle={resolue} testId={`enigma-solved-badge-${enigma.order}`} />}
                     {enigma.pdfUrl && selectedEnigma?.id === enigma.id && (
                       <button
                         data-testid={`enigma-download-button-${enigma.order}`}
@@ -267,11 +246,6 @@ const EnigmasPanel: React.FC<EnigmasPanelProps> = ({ isExpanded, isCompact, onEx
                       </button>
                     )}
                   </div>
-                  {enigma.isSolved && (
-                    <div className="enigma-meta visually-hidden">
-                      <span className="solved-badge" data-testid={`enigma-solved-badge-${enigma.order}`}>Résolue</span>
-                    </div>
-                  )}
                 </div>
               ))}
             </div>

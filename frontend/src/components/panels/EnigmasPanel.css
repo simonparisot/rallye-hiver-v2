@@ -58,11 +58,6 @@
   box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.15);
 }
 
-.enigma-item-compact.solved {
-  background: var(--theatre-fait-pale);
-  border-left: 4px solid var(--theatre-fait);
-  border-left-color: var(--color-neutral-black);
-}
 
 .enigma-item-compact.locked {
   cursor: not-allowed;
@@ -93,6 +88,7 @@
 
 .enigma-title-compact {
   flex: 1;
+  min-width: 0;
   font-size: 14px;
   color: var(--theatre-salle);
   overflow: hidden;
@@ -162,31 +158,32 @@
   box-shadow: 0 4px 12px rgba(23, 38, 63, .18);
 }
 
-.enigma-item.solved {
-  background: var(--theatre-fait-pale);
-  border-left: 4px solid var(--theatre-fait);
-}
 
-.enigma-item.solved.active {
-  border-color: var(--theatre-fait);
-}
 
 .enigma-header-item {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 8px;
-  /* La colonne de gauche est étroite. Sans autoriser le retour à la ligne, la
-     pastille « plateau partagé » — insécable — comprimait le titre jusqu'à le
-     casser mot par mot : « Le jeu / de l'oie / du / théâtre » sur quatre
-     lignes. La pastille passe dessous quand la place manque. */
-  flex-wrap: wrap;
-  row-gap: 6px;
+  /* Une seule ligne : numéro, titre, puis pastilles et signe « résolue », qui
+     ne rétrécissent pas. C'est le titre qui se termine par une ellipse. */
+  flex-wrap: nowrap;
+}
+
+.enigma-header-item > * {
+  flex-shrink: 0;
+}
+
+.enigma-header-item > .enigma-title {
+  flex-shrink: 1;
 }
 
 .enigma-title {
   flex: 1 1 auto;
-  min-width: 11ch;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   color: var(--theatre-salle);
   font-size: 16px;
@@ -469,11 +466,6 @@
    supposait de parcourir toute la liste. L'état se lit désormais à la pastille
    comme au libellé — la couleur seule ne suffit pas.
    --------------------------------------------------------------------------- */
-.enigma-number.pastille-resolue {
-  background: var(--etat-resolu-fond);
-  color: var(--etat-resolu-texte);
-  border-color: var(--etat-resolu-fond);
-}
 
 /* À faire : un cercle vermillon sur fond clair. Fait : un disque vert plein.
    Deux allures franches, lisibles d'un coup d'œil sur la colonne entière. */
