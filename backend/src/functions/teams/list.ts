@@ -2,9 +2,10 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getAllTeams } from '../../utils/dynamodb';
 import { excludeTestTeams } from '../../utils/testTeams';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('List teams event:', JSON.stringify(event, null, 2));
+  console.log('List teams', resumeRequete(event));
 
   try {
     const limit = parseInt(event.queryStringParameters?.limit || '200');
@@ -37,7 +38,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     return successResponse(response);
   } catch (error: any) {
-    console.error('List teams error:', error);
+    console.error('List teams error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to list teams', 500);
   }
 };

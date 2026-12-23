@@ -4,6 +4,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
 import { v4 as uuidv4 } from 'uuid';
+import { resumeErreur } from '../../../utils/journal';
 
 const s3Client = new S3Client({ region: 'eu-west-1' });
 // Le bucket dépend de l'environnement (test, bacs à sable). Sans la variable,
@@ -77,7 +78,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       message: 'Upload the PDF using a PUT request to the uploadUrl',
     });
   } catch (err: any) {
-    console.error('Generate presigned URL error:', err);
+    console.error('Generate presigned URL error:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

@@ -4,6 +4,7 @@ import {
   ForgotPasswordCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { success, error } from '../../utils/response';
+import { resumeErreur } from '../../utils/journal';
 
 const cognito = new CognitoIdentityProviderClient({
   region: process.env.COGNITO_REGION || 'eu-west-1',
@@ -34,7 +35,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       message: 'Password reset code sent to your email',
     });
   } catch (err: any) {
-    console.error('Forgot password error:', err);
+    console.error('Forgot password error:', resumeErreur(err));
 
     if (err.name === 'UserNotFoundException') {
       // For security, don't reveal if user exists or not

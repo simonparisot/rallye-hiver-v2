@@ -14,6 +14,7 @@ import { getTestTeamIds, excludeTestTeamRows } from '../../utils/testTeams';
 import { ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { success, error } from '../../utils/response';
 import { idsPreliminaires, sansPreliminaires, estPreliminaire } from '../../utils/gamePhase';
+import { resumeErreur } from '../../utils/journal';
 
 /**
  * Get team statistics including password attempts and comparative ranking
@@ -139,7 +140,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       attemptsRankingMessage: rankingMessage,
     });
   } catch (err: any) {
-    console.error('Error getting team stats:', err);
+    console.error('Error getting team stats:', resumeErreur(err));
     return error(err.message || 'Failed to get team stats');
   }
 };

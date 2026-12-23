@@ -3,6 +3,7 @@ import { getUserById, getAllParcours, getAllTeamParcoursAccess } from '../../uti
 import { success, error } from '../../utils/response';
 import { loadAccessContext, evaluateParcoursAccess, forPlayers } from '../../utils/parcoursAccess';
 import { phasePourUtilisateur } from '../../utils/gamePhase';
+import { resumeErreur } from '../../utils/journal';
 
 /**
  * Les tournées publiées, avec pour chacune son état pour l'équipe : ouverte ou
@@ -69,7 +70,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       phase,
     });
   } catch (err: any) {
-    console.error('Error getting accessible parcours:', err);
+    console.error('Error getting accessible parcours:', resumeErreur(err));
     return error(err.message || 'Failed to get accessible parcours');
   }
 };

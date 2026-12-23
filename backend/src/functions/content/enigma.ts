@@ -1,9 +1,10 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById, getTeamById } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Get enigma event:', JSON.stringify(event, null, 2));
+  console.log('Get enigma', resumeRequete(event));
 
   try {
     const userId = event.requestContext?.authorizer?.userId;
@@ -60,7 +61,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       enigmaData,
     });
   } catch (error: any) {
-    console.error('Get enigma error:', error);
+    console.error('Get enigma error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to get enigma', 500);
   }
 };

@@ -6,6 +6,7 @@ import { markEnigmaSolved, nextFinishRank } from './finish';
 import { FINISH_SQUARE, findSquare, isAnswerCorrect, parisDay, squareHasQuestion } from './rules';
 import { OieConflictError, getBoard, getTeamState, logEvent, putTeamState } from './store';
 import { buildBoardView } from './view';
+import { resumeErreur } from '../../utils/journal';
 
 /**
  * POST /oie/answer  { answer }
@@ -140,7 +141,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     if (err instanceof OieConflictError) {
       return error(err.message, 409);
     }
-    console.error('Error answering an oie question:', err);
+    console.error('Error answering an oie question:', resumeErreur(err));
     return error(err.message || 'Impossible d\'enregistrer la réponse');
   }
 };

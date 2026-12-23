@@ -5,6 +5,7 @@ import { getTestTeamIds, excludeTestTeamRows } from '../../../utils/testTeams';
 import { QueryCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * Admin list enigmas endpoint with statistics
@@ -78,7 +79,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       count: enigmasWithStats.length,
     });
   } catch (err: any) {
-    console.error('Admin list enigmas error:', err);
+    console.error('Admin list enigmas error:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

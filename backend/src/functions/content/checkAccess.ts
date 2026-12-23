@@ -1,9 +1,10 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById, getTeamById } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Check access event:', JSON.stringify(event, null, 2));
+  console.log('Check access', resumeRequete(event));
 
   try {
     const userId = event.requestContext?.authorizer?.userId;
@@ -14,7 +15,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     // Get user
     const user = await getUserById(userId);
-    console.log('User:', user);
+    console.log('User found:', Boolean(user));
 
     if (!user) {
       return errorResponse('User not found', 404);
@@ -33,7 +34,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     // Get team
     const team = await getTeamById(user.teamId);
-    console.log('Team:', team);
+    console.log('Team found:', Boolean(team));
 
     if (!team) {
       console.log('Team not found');
@@ -58,7 +59,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       hasAccess: true,
     });
   } catch (error: any) {
-    console.error('Check access error:', error);
+    console.error('Check access error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to check access', 500);
   }
 };

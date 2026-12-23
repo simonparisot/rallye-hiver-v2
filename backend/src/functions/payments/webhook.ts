@@ -2,6 +2,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import Stripe from 'stripe';
 import { updateTeam } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
   // Version épinglée, plus ancienne que celle des types du SDK : le cast ne
@@ -12,7 +13,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Stripe webhook event:', JSON.stringify(event, null, 2));
+  console.log('Stripe webhook', resumeRequete(event));
 
   try {
     const sig = event.headers['stripe-signature'] || event.headers['Stripe-Signature'];
@@ -39,7 +40,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     if (stripeEvent.type === 'checkout.session.completed') {
       const session = stripeEvent.data.object as Stripe.Checkout.Session;
 
-      console.log('Checkout session completed:', session);
+      console.log('Checkout session completed:', { sessionId: session.id, teamId: session.metadata?.teamId });
 
       const teamId = session.metadata?.teamId;
       const paymentIntentId = session.payment_intent as string;
@@ -79,7 +80,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     return successResponse({ received: true });
   } catch (error: any) {
-    console.error('Webhook handler error:', error);
+    console.error('Webhook handler error:', resumeErreur(error));
     return errorResponse(error.message || 'Webhook handler failed', 500);
   }
 };

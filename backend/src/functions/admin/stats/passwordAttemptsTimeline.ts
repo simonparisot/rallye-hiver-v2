@@ -4,6 +4,7 @@ import { success, error } from '../../../utils/response';
 import { dynamoDb, PASSWORD_ATTEMPTS_TABLE } from '../../../utils/dynamodb';
 import { getTestTeamIds, excludeTestTeamRows } from '../../../utils/testTeams';
 import { ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * GET /admin/stats/password-attempts-timeline
@@ -119,7 +120,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       },
     });
   } catch (err: any) {
-    console.error('Error fetching password attempts timeline:', err);
+    console.error('Error fetching password attempts timeline:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

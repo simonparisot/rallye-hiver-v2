@@ -2,9 +2,10 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById, getTeamById, updateTeam } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
 import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Join team event:', JSON.stringify(event, null, 2));
+  console.log('Join team', resumeRequete(event));
 
   try {
     const userId = event.requestContext?.authorizer?.userId;
@@ -59,7 +60,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       message: 'Join request sent',
     });
   } catch (error: any) {
-    console.error('Join team error:', error);
+    console.error('Join team error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to join team', 500);
   }
 };

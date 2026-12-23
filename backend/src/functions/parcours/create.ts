@@ -5,6 +5,7 @@ import { validateRequiredEnigmaIds } from '../../utils/parcoursAccess';
 import { requireAdmin } from '../../utils/adminAuth';
 import { success, error } from '../../utils/response';
 import { Parcours } from '../../types';
+import { resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -71,7 +72,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       parcours,
     });
   } catch (err: any) {
-    console.error('Error creating parcours:', err);
+    console.error('Error creating parcours:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

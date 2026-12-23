@@ -3,6 +3,7 @@ import { getUserById, getParcoursById, getTeamParcoursAccess } from '../../utils
 import { success, error } from '../../utils/response';
 import { loadAccessContext, evaluateParcoursAccess } from '../../utils/parcoursAccess';
 import { phasePourUtilisateur } from '../../utils/gamePhase';
+import { resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -48,7 +49,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       ...(isUnlocked ? {} : { reason: 'Required enigmas not solved' }),
     });
   } catch (err: any) {
-    console.error('Error checking parcours access:', err);
+    console.error('Error checking parcours access:', resumeErreur(err));
     return error(err.message || 'Failed to check parcours access');
   }
 };

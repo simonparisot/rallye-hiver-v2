@@ -1,9 +1,10 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getTeamById, getUsersByIds } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Get team event:', JSON.stringify(event, null, 2));
+  console.log('Get team', resumeRequete(event));
 
   try {
     const userId = event.requestContext?.authorizer?.userId;
@@ -45,17 +46,16 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     // Only show pending requests if user is a team member or leader
     if (isTeamMember) {
       const pendingUsers = await getUsersByIds(team.pendingRequests || []);
-      console.log('Pending users fetched:', pendingUsers);
+      console.log('Pending users fetched:', pendingUsers.length);
       response.pendingRequests = pendingUsers.map(u => ({
         userId: u.userId,
         displayName: u.displayName,
       }));
     }
 
-    console.log('Final response:', JSON.stringify(response));
     return successResponse(response);
   } catch (error: any) {
-    console.error('Get team error:', error);
+    console.error('Get team error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to get team', 500);
   }
 };

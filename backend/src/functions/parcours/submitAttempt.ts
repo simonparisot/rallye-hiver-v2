@@ -15,6 +15,7 @@ import { phasePourUtilisateur } from '../../utils/gamePhase';
 import { normalizePassword, hasUsablePassword } from '../../utils/password';
 import { getWrongPasswordMessages, pickWrongPasswordMessage } from '../../utils/wrongPasswordMessages';
 import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
+import { resumeErreur } from '../../utils/journal';
 
 /**
  * POST /parcours/{parcoursId}/attempt — { password }
@@ -133,7 +134,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       alreadyCompleted,
     });
   } catch (err: any) {
-    console.error('Error submitting parcours password:', err);
+    console.error('Error submitting parcours password:', resumeErreur(err));
     return error(err.message || 'Failed to submit parcours password');
   }
 };

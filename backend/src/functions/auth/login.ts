@@ -3,9 +3,10 @@ import { signIn, getCognitoUser } from '../../utils/cognito';
 import { getUserByCognitoSub } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
 import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Login event:', JSON.stringify(event, null, 2));
+  console.log('Login', resumeRequete(event));
 
   try {
     const body = JSON.parse(event.body || '{}');
@@ -55,7 +56,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       },
     });
   } catch (error: any) {
-    console.error('Login error:', error);
+    console.error('Login error:', resumeErreur(error));
 
     if (error.name === 'NotAuthorizedException') {
       return errorResponse('Invalid email or password', 401);

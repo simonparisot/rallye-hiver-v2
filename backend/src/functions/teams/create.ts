@@ -3,9 +3,10 @@ import { v4 as uuidv4 } from 'uuid';
 import { getUserById, createTeam, updateUser, getTeamByName } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
 import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Create team event:', JSON.stringify(event, null, 2));
+  console.log('Create team', resumeRequete(event));
 
   try {
     // For REST API, authorizer context is directly under authorizer, not under lambda
@@ -76,7 +77,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       members: [userId],
     }, 201);
   } catch (error: any) {
-    console.error('Create team error:', error);
+    console.error('Create team error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to create team', 500);
   }
 };

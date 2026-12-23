@@ -11,6 +11,7 @@ import {
   resetWrongPasswordMessages,
   setWrongPasswordMessages,
 } from '../../../utils/wrongPasswordMessages';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * Messages servis au hasard quand une équipe donne un mauvais mot de passe.
@@ -43,7 +44,7 @@ function failure(err: any, fallback: string): APIGatewayProxyResult {
   if (err instanceof WrongPasswordMessagesValidationError) {
     return error(err.message, 400);
   }
-  console.error(fallback, err);
+  console.error(fallback, resumeErreur(err));
   return error(err?.message || fallback, 500);
 }
 

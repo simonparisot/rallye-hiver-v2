@@ -2,9 +2,10 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById, getTeamById, updateTeam, updateUser } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
 import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Approve request event:', JSON.stringify(event, null, 2));
+  console.log('Approve request', resumeRequete(event));
 
   try {
     const requesterId = event.requestContext?.authorizer?.userId;
@@ -76,7 +77,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       message: 'User approved',
     });
   } catch (error: any) {
-    console.error('Approve request error:', error);
+    console.error('Approve request error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to approve request', 500);
   }
 };

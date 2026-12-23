@@ -1,9 +1,10 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getTeamById, updateTeam, updateUser } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Remove member event:', JSON.stringify(event, null, 2));
+  console.log('Remove member', resumeRequete(event));
 
   try {
     const requesterId = event.requestContext?.authorizer?.userId;
@@ -55,7 +56,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       message: 'Member removed',
     });
   } catch (error: any) {
-    console.error('Remove member error:', error);
+    console.error('Remove member error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to remove member', 500);
   }
 };

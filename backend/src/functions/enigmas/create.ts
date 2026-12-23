@@ -6,6 +6,7 @@ import { success, error } from '../../utils/response';
 import { Enigma } from '../../types';
 import { lireReglageIndices } from '../../utils/hintAvailability';
 import { lireNearMisses } from '../../utils/nearMisses';
+import { resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -79,7 +80,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       enigma,
     });
   } catch (err: any) {
-    console.error('Error creating enigma:', err);
+    console.error('Error creating enigma:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

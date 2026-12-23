@@ -4,6 +4,7 @@ import { dynamoDb, ENIGMA_DIFFICULTY_CACHE_TABLE } from '../../utils/dynamodb';
 import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { calculateAllEnigmaDifficulties, EnigmaDifficultyData } from '../../utils/difficultyCalculator';
 import { phasePourUtilisateur } from '../../utils/gamePhase';
+import { resumeErreur } from '../../utils/journal';
 
 const CACHE_KEY = 'difficulty-cache';
 const CACHE_TTL_HOURS = 24;
@@ -85,7 +86,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       calculatedAt: difficulties[0]?.lastCalculated || new Date().toISOString(),
     });
   } catch (err: any) {
-    console.error('Error fetching enigmas by difficulty:', err);
+    console.error('Error fetching enigmas by difficulty:', resumeErreur(err));
     return error(err.message || 'Failed to fetch enigmas by difficulty');
   }
 };
@@ -118,7 +119,7 @@ async function getCachedDifficulties(): Promise<EnigmaDifficultyData[] | null> {
     console.log(`Cache hit: ${cacheAgeHours.toFixed(2)}h old`);
     return data as EnigmaDifficultyData[];
   } catch (err) {
-    console.error('Error reading cache:', err);
+    console.error('Error reading cache:', resumeErreur(err));
     return null;
   }
 }
@@ -141,7 +142,7 @@ async function cacheDifficulties(data: EnigmaDifficultyData[]): Promise<void> {
     );
     console.log('Difficulties cached successfully');
   } catch (err) {
-    console.error('Error caching difficulties:', err);
+    console.error('Error caching difficulties:', resumeErreur(err));
     // Don't throw - caching failure shouldn't fail the request
   }
 }

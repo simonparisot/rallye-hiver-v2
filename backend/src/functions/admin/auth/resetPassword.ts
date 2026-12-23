@@ -4,6 +4,7 @@ import {
   ConfirmForgotPasswordCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 const cognito = new CognitoIdentityProviderClient({
   region: process.env.COGNITO_REGION || 'eu-west-1',
@@ -53,7 +54,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       message: 'Password reset successful. You can now login with your new password',
     });
   } catch (err: any) {
-    console.error('Admin reset password error:', err);
+    console.error('Admin reset password error:', resumeErreur(err));
 
     if (err.name === 'CodeMismatchException') {
       return error('Invalid verification code', 400);

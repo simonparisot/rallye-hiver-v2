@@ -27,6 +27,7 @@ import {
   putTeamStates,
 } from './store';
 import { buildBoardView, getTeamNames } from './view';
+import { resumeErreur } from '../../utils/journal';
 
 /** Attempts at writing the occupied-square chain before giving up on it. */
 const PUSH_ATTEMPTS = 3;
@@ -307,7 +308,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     if (err instanceof OieConflictError) {
       return error(err.message, 409);
     }
-    console.error('Error rolling the oie dice:', err);
+    console.error('Error rolling the oie dice:', resumeErreur(err));
     return error(err.message || 'Impossible de lancer les dés');
   }
 };

@@ -1,5 +1,6 @@
 import { GetCommand, PutCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { dynamoDb, GAME_STATUS_TABLE } from './dynamodb';
+import { resumeErreur } from './journal';
 
 /**
  * Messages servis au hasard quand une équipe donne un mauvais mot de passe.
@@ -79,7 +80,7 @@ export async function getWrongPasswordMessages(): Promise<string[]> {
   try {
     return (await getStoredWrongPasswordMessages()).messages;
   } catch (err) {
-    console.error('Lecture des messages de mauvais mot de passe impossible, liste par défaut :', err);
+    console.error('Lecture des messages de mauvais mot de passe impossible, liste par défaut :', resumeErreur(err));
     return [...DEFAULT_WRONG_PASSWORD_MESSAGES];
   }
 }

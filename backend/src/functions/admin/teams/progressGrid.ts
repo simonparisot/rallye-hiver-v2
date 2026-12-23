@@ -5,6 +5,7 @@ import { dynamoDb, TEAMS_TABLE, TEAM_ENIGMA_PROGRESS_TABLE, TEAM_PARCOURS_ACCESS
 import { excludeTestTeams } from '../../../utils/testTeams';
 import { estPreliminaire } from '../../../utils/gamePhase';
 import { ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * GET /admin/teams/progress-grid
@@ -126,7 +127,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       },
     });
   } catch (err: any) {
-    console.error('Error fetching progress grid:', err);
+    console.error('Error fetching progress grid:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

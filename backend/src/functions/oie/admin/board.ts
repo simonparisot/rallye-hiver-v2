@@ -4,6 +4,7 @@ import { success, error } from '../../../utils/response';
 import { OieSquare } from '../../../types/oie';
 import { FINISH_SQUARE } from '../rules';
 import { getBoard, saveBoard } from '../store';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * GET /admin/oie/board
@@ -19,7 +20,7 @@ export const getHandler = async (event: APIGatewayProxyEvent): Promise<APIGatewa
     const board = await getBoard();
     return success({ board });
   } catch (err: any) {
-    console.error('Error loading the oie board (admin):', err);
+    console.error('Error loading the oie board (admin):', resumeErreur(err));
     return error(err.message || 'Impossible de charger le plateau', err.message === 'Admin access required' ? 403 : 500);
   }
 };
@@ -77,7 +78,7 @@ export const putHandler = async (event: APIGatewayProxyEvent): Promise<APIGatewa
 
     return success({ board });
   } catch (err: any) {
-    console.error('Error saving the oie board:', err);
+    console.error('Error saving the oie board:', resumeErreur(err));
     return error(err.message || 'Impossible d\'enregistrer le plateau', err.message === 'Admin access required' ? 403 : 500);
   }
 };

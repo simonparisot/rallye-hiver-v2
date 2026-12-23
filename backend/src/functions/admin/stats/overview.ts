@@ -6,6 +6,7 @@ import { isTestTeam, excludeTestTeams, excludeTestTeamRows } from '../../../util
 import { ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * Admin stats overview endpoint
@@ -63,7 +64,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       successfulAttempts,
     });
   } catch (err: any) {
-    console.error('Admin stats overview error:', err);
+    console.error('Admin stats overview error:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

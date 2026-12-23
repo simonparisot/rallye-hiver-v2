@@ -2,6 +2,7 @@ import { APIGatewayAuthorizerResult } from '../types';
 import jwksClient from 'jwks-rsa';
 import jwt from 'jsonwebtoken';
 import { getUserByCognitoSub } from '../utils/dynamodb';
+import { resumeErreur } from '../utils/journal';
 
 const client = jwksClient({
   jwksUri: `https://cognito-idp.${process.env.COGNITO_REGION}.amazonaws.com/${process.env.COGNITO_USER_POOL_ID}/.well-known/jwks.json`,
@@ -19,8 +20,6 @@ function getKey(header: any, callback: any) {
 }
 
 export const handler = async (event: any): Promise<APIGatewayAuthorizerResult> => {
-  console.log('Authorizer event:', JSON.stringify(event, null, 2));
-
   try {
     // Handle both Authorization and authorization headers
     const authHeader = event.headers?.Authorization || event.headers?.authorization || event.authorizationToken || '';
@@ -40,8 +39,6 @@ export const handler = async (event: any): Promise<APIGatewayAuthorizerResult> =
         }
       });
     });
-
-    console.log('Decoded token:', decoded);
 
     const cognitoSub = decoded.sub;
 
@@ -77,10 +74,13 @@ export const handler = async (event: any): Promise<APIGatewayAuthorizerResult> =
       },
     };
 
-    console.log('Generated policy:', JSON.stringify(policy, null, 2));
+    console.log('autorisé', { userId: user.userId });
     return policy;
   } catch (error) {
-    console.error('Authorization failed:', error);
+    // Jamais le jeton, même tronqué : seulement la nature du refus.
+    const nom = (error as any)?.name;
+    if (nom === 'TokenExpiredError') console.error('jeton expiré');
+    else console.error('jeton invalide', resumeErreur(error));
     throw new Error('Unauthorized');
   }
 };

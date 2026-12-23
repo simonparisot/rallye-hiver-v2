@@ -2,6 +2,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById, getAllTeamProgress, getAllEnigmasForAdmin } from '../../utils/dynamodb';
 import { idsPreliminaires } from '../../utils/gamePhase';
 import { success, error } from '../../utils/response';
+import { resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -32,7 +33,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       totalSolved: progress.filter((p: any) => p.solved && !preliminaires.has(p.enigmaId)).length,
     });
   } catch (err: any) {
-    console.error('Error getting team progress:', err);
+    console.error('Error getting team progress:', resumeErreur(err));
     return error(err.message || 'Failed to get team progress');
   }
 };

@@ -2,9 +2,10 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
 import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Get me event:', JSON.stringify(event, null, 2));
+  console.log('Get me', resumeRequete(event));
 
   try {
     // Get userId from authorizer context (REST API format)
@@ -33,7 +34,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       role: user.role ?? null,
     });
   } catch (error: any) {
-    console.error('Get me error:', error);
+    console.error('Get me error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to get user', 500);
   }
 };

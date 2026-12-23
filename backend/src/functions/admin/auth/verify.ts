@@ -1,6 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById } from '../../../utils/dynamodb';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * Admin verify endpoint
@@ -35,7 +36,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       },
     });
   } catch (err: any) {
-    console.error('Admin verify error:', err);
+    console.error('Admin verify error:', resumeErreur(err));
     return error(err.message || 'Failed to verify admin status', 500);
   }
 };
