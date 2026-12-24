@@ -171,3 +171,93 @@ test('jeton valable 40 jours : la minuterie (> 2^31 ms) ne part pas aussitôt', 
   expect(delais).toContain(2 ** 31 - 1);
   unmount();
 });
+
+describe('avec une horloge simulée', () => {
+  const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  const jetonServeur = (exp: number, iat?: number) =>
+    `${b64({ alg: 'RS256' })}.${b64({ sub: 'utilisateur-1', exp, ...(iat !== undefined ? { iat } : {}) })}.sig`;
+
+  /** Avance l'horloge simulée par pas de 100 ms en laissant passer les promesses. */
+  async function avancer(ms: number) {
+    for (let t = 0; t < ms; t += 100) {
+      // eslint-disable-next-line no-await-in-loop
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+    }
+  }
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('appareil en avance de 25 h sans iat lisible : vérifications bornées, pas de boucle', async () => {
+    const vraiNow = Date.now();
+    jest.useFakeTimers();
+    jest.setSystemTime(vraiNow + 25 * 3600e3);
+    // Jetons sans iat : le décalage ne peut pas être mesuré, le jeton paraît
+    // toujours expiré. Seule la garde de 30 s évite la boucle.
+    const serveurExp = Math.floor(vraiNow / 1000) + 86400;
+    poserSession(jetonServeur(serveurExp));
+    serveur.routes['GET /auth/me'] = () => ({ status: 200, data: UTILISATEUR });
+    serveur.routes['POST /auth/refresh'] = () => ({ status: 200, data: { accessToken: jetonServeur(serveurExp), idToken: 'i' } });
+
+    const { unmount } = rendre();
+    await avancer(2000);
+    expect(screen.getByText('connecté:Alice')).toBeInTheDocument();
+
+    const lectures = jest.spyOn(Storage.prototype, 'getItem');
+    const avant = serveur.appelsA('POST /auth/refresh').length;
+    await avancer(60 * 1000);
+    const lecturesJeton = lectures.mock.calls.filter((c) => c[0] === 'accessToken').length;
+    // Une vérification toutes les 30 s au plus (+ la vérification périodique).
+    expect(serveur.appelsA('POST /auth/refresh').length - avant).toBeLessThanOrEqual(3);
+    expect(lecturesJeton).toBeLessThan(50);
+    unmount();
+  });
+
+  test('appareil en avance de 25 h avec iat : décalage mesuré, plus aucun renouvellement inutile', async () => {
+    const vraiNow = Date.now();
+    jest.useFakeTimers();
+    jest.setSystemTime(vraiNow + 25 * 3600e3);
+    const iat = Math.floor(vraiNow / 1000);
+    poserSession(jetonServeur(iat + 86400, iat));
+    serveur.routes['GET /auth/me'] = () => ({ status: 200, data: UTILISATEUR });
+    serveur.routes['POST /auth/refresh'] = () => ({
+      status: 200,
+      data: { accessToken: jetonServeur(iat + 86400, iat), idToken: 'i' },
+    });
+
+    const { unmount } = rendre();
+    await avancer(2000);
+    expect(screen.getByText('connecté:Alice')).toBeInTheDocument();
+    expect(serveur.appelsA('POST /auth/refresh')).toHaveLength(1);
+    await avancer(3 * 60 * 1000);
+    expect(serveur.appelsA('POST /auth/refresh')).toHaveLength(1);
+    unmount();
+  });
+
+  test('jeton expiré, /auth/refresh en 5XX puis rétabli, /auth/me en 401 lisible : la session revient seule', async () => {
+    jest.useFakeTimers();
+    poserSession(fauxJeton(-3600));
+    let refreshEnPanne = true;
+    serveur.routes['POST /auth/refresh'] = () =>
+      refreshEnPanne
+        ? { status: 503, data: {} }
+        : { status: 200, data: { accessToken: fauxJeton(86400, 'utilisateur-1', 'neuf'), idToken: 'i' } };
+    serveur.routes['GET /auth/me'] = (jeton) =>
+      jeton && JSON.parse(atob(jeton.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).marque === 'neuf'
+        ? { status: 200, data: UTILISATEUR }
+        : { status: 401, data: { message: 'Unauthorized' } };
+
+    const { unmount } = rendre();
+    await avancer(15 * 1000);
+    expect(serveur.appelsA('GET /auth/me').length).toBeGreaterThan(1); // on insiste malgré le 401
+    expect(localStorage.getItem('refreshToken')).toBe('rt-1');
+
+    refreshEnPanne = false;
+    await avancer(40 * 1000);
+    expect(screen.getByText('connecté:Alice')).toBeInTheDocument();
+    unmount();
+  });
+});

@@ -80,7 +80,12 @@ export const lireJetonRafraichissement = () => lire('refreshToken');
 export function enregistrerJetons(jetons: { accessToken?: string; idToken?: string; refreshToken?: string }) {
   if (jetons.accessToken) localStorage.setItem('accessToken', jetons.accessToken);
   if (jetons.idToken) localStorage.setItem('idToken', jetons.idToken);
-  if (jetons.refreshToken) localStorage.setItem('refreshToken', jetons.refreshToken);
+  if (jetons.refreshToken) {
+    // Nouvelle connexion : nouvelle session, l'attente après échec ne vaut plus.
+    localStorage.setItem('refreshToken', jetons.refreshToken);
+    echecPassagerJusqua = 0;
+    if (jetons.accessToken) mesurerDecalage(jetons.accessToken);
+  }
 }
 
 /** Efface les jetons (et la mémoire du thème, qui les suit). */
@@ -89,19 +94,69 @@ export function effacerJetons() {
   oublierThemeMemorise();
 }
 
-/** Instant d'expiration (ms) lu dans le `exp` du JWT, sans vérifier la signature. */
-export function expirationDuJeton(jeton: string | null | undefined): number | null {
+/*
+ * Décalage de l'horloge de l'appareil par rapport à Cognito, mesuré à chaque
+ * renouvellement grâce au `iat` du jeton reçu (positif : l'appareil avance).
+ * Sans lui, un appareil qui avance de plus de 55 min verrait tout jeton neuf
+ * comme « bientôt expiré » et le renouvellerait sans fin.
+ */
+const CLE_DECALAGE = 'decalageHorloge';
+const SEUIL_DECALAGE_MS = 60 * 1000;
+let decalageHorloge: number | null = null;
+
+function lireDecalage(): number {
+  if (decalageHorloge === null) {
+    const brut = Number(lire(CLE_DECALAGE));
+    decalageHorloge = Number.isFinite(brut) ? brut : 0;
+  }
+  return decalageHorloge;
+}
+
+function mesurerDecalage(jeton: string) {
+  const iat = champDuJeton(jeton, 'iat');
+  if (iat === null) return;
+  const mesure = Date.now() - iat * 1000;
+  decalageHorloge = Math.abs(mesure) > SEUIL_DECALAGE_MS ? mesure : 0;
+  try {
+    if (decalageHorloge) localStorage.setItem(CLE_DECALAGE, String(decalageHorloge));
+    else localStorage.removeItem(CLE_DECALAGE);
+  } catch {
+    /* stockage indisponible : le décalage reste en mémoire */
+  }
+}
+
+/** Heure estimée du serveur (horloge de l'appareil corrigée du décalage mesuré). */
+export function maintenantServeur(): number {
+  return Date.now() - lireDecalage();
+}
+
+function champDuJeton(jeton: string | null | undefined, champ: 'exp' | 'iat'): number | null {
   if (!jeton) return null;
   try {
     const charge = jeton.split('.')[1];
     if (!charge) return null;
     const base64 = charge.replace(/-/g, '+').replace(/_/g, '/');
     const complete = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
-    const exp = JSON.parse(atob(complete))?.exp;
-    return typeof exp === 'number' && Number.isFinite(exp) ? exp * 1000 : null;
+    const valeur = JSON.parse(atob(complete))?.[champ];
+    return typeof valeur === 'number' && Number.isFinite(valeur) ? valeur : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Délai (ms, horloge de l'appareil) avant que le jeton n'entre dans sa marge
+ * de renouvellement. Négatif s'il y est déjà ; null si `exp` est illisible.
+ */
+export function delaiAvantRenouvellement(jeton: string | null | undefined, marge = MARGE_RENOUVELLEMENT_MS): number | null {
+  const exp = expirationDuJeton(jeton);
+  return exp === null ? null : exp - marge - maintenantServeur();
+}
+
+/** Instant d'expiration (ms) lu dans le `exp` du JWT, sans vérifier la signature. */
+export function expirationDuJeton(jeton: string | null | undefined): number | null {
+  const exp = champDuJeton(jeton, 'exp');
+  return exp === null ? null : exp * 1000;
 }
 
 /**
@@ -109,7 +164,11 @@ export function expirationDuJeton(jeton: string | null | undefined): number | nu
  * Un jeton dont on ne sait pas lire l'expiration n'est pas déclaré expiré :
  * c'est alors le serveur qui tranche.
  */
-export function jetonExpireBientot(jeton: string | null | undefined, marge = MARGE_RENOUVELLEMENT_MS, maintenant = Date.now()): boolean {
+export function jetonExpireBientot(
+  jeton: string | null | undefined,
+  marge = MARGE_RENOUVELLEMENT_MS,
+  maintenant = maintenantServeur()
+): boolean {
   const exp = expirationDuJeton(jeton);
   return exp !== null && exp - marge <= maintenant;
 }
@@ -142,6 +201,21 @@ export const FRAICHEUR_MIN_MS = 30 * 1000;
 let dernierRenouvellement = 0;
 
 /**
+ * Après un échec passager de /auth/refresh (réseau, 5XX, délai), on ne
+ * rappelle pas le serveur pendant ce délai : pas de rafale pendant une panne.
+ */
+export const ATTENTE_APRES_ECHEC_MS = 20 * 1000;
+let echecPassagerJusqua = 0;
+
+/** Renouvellement non tenté : un échec passager récent impose d'attendre. */
+export class RenouvellementReporte extends Error {
+  constructor() {
+    super('Renouvellement reporté après un échec passager récent');
+    this.name = 'RenouvellementReporte';
+  }
+}
+
+/**
  * Renouvelle le jeton d'accès. Un seul appel réseau à la fois : les appels
  * concurrents reçoivent la même promesse.
  *
@@ -152,6 +226,7 @@ let dernierRenouvellement = 0;
  */
 export function rafraichirSession(): Promise<string> {
   if (enVol) return enVol;
+  if (Date.now() < echecPassagerJusqua) return Promise.reject(new RenouvellementReporte());
   enVol = (async () => {
     const jetonRafraichissement = lireJetonRafraichissement();
     if (!jetonRafraichissement) {
@@ -172,7 +247,9 @@ export function rafraichirSession(): Promise<string> {
         throw new SessionExpiree('La session a changé pendant le renouvellement');
       }
       enregistrerJetons({ accessToken, idToken });
+      mesurerDecalage(accessToken);
       dernierRenouvellement = Date.now();
+      echecPassagerJusqua = 0;
       signaler('renouvelee');
       return accessToken;
     } catch (erreur) {
@@ -183,6 +260,9 @@ export function rafraichirSession(): Promise<string> {
           signaler('expiree');
         }
         throw new SessionExpiree();
+      }
+      if (!(erreur instanceof SessionExpiree)) {
+        echecPassagerJusqua = Date.now() + ATTENTE_APRES_ECHEC_MS;
       }
       throw erreur;
     }
@@ -213,14 +293,18 @@ export async function assurerJetonFrais(
     return 'renouvele';
   } catch (erreur) {
     if (erreur instanceof SessionExpiree) return 'expiree';
-    console.warn('Renouvellement de session reporté (échec passager)');
+    if (!(erreur instanceof RenouvellementReporte)) {
+      console.warn('Renouvellement de session reporté (échec passager)');
+    }
     return 'echec-passager';
   }
 }
 
-/** Pour les tests : oublie le renouvellement en vol et les abonnés. */
+/** Pour les tests : oublie le renouvellement en vol, l'état mémorisé et les abonnés. */
 export function _reinitialiserSessionPourTests() {
   enVol = null;
   dernierRenouvellement = 0;
+  echecPassagerJusqua = 0;
+  decalageHorloge = null;
   abonnes.clear();
 }

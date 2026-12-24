@@ -130,7 +130,11 @@ api.interceptors.response.use(
       } catch (refreshError) {
         // SessionExpiree : la session est déjà effacée et l'AuthProvider
         // prévenu. Échec passager : la session est gardée, la requête échoue.
-        return Promise.reject(refreshError instanceof SessionExpiree ? refreshError : error);
+        if (refreshError instanceof SessionExpiree) return Promise.reject(refreshError);
+        // Marque l'erreur : ce 401 n'est pas définitif, le renouvellement
+        // n'a simplement pas pu se faire (voir AuthContext).
+        error.renouvellementPassager = true;
+        return Promise.reject(error);
       }
     }
 

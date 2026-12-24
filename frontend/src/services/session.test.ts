@@ -1,10 +1,13 @@
 import { authAPI, teamAPI } from './api';
 import {
   _reinitialiserSessionPourTests,
+  assurerJetonFrais,
+  ATTENTE_APRES_ECHEC_MS,
   DELAI_MAX_MINUTERIE,
   delaiMinuterie,
   ecouterSession,
   jetonExpireBientot,
+  maintenantServeur,
   rafraichirSession,
   SessionExpiree,
 } from './session';
@@ -113,6 +116,16 @@ describe('401, renouvellement, rejeu', () => {
       ++essais === 1 ? { status: 500, data: {} } : { status: 200, data: { accessToken: neuf, idToken: 'i' } };
     serveur.routes['GET /teams'] = (jeton) => (jeton === neuf ? { status: 200, data: { teams: [] } } : 'reseau');
 
+    // Pendant l'attente après échec, l'erreur réseau est bien reconnue comme
+    // un refus d'authentification (marque renouvellementPassager), mais le
+    // serveur n'est pas rappelé.
+    await expect(teamAPI.listTeams()).rejects.toMatchObject({ renouvellementPassager: true });
+    expect(serveur.appelsA('POST /auth/refresh')).toHaveLength(1);
+    expect(localStorage.getItem('refreshToken')).toBe('rt-1');
+
+    // L'attente écoulée, le renouvellement repart et la requête aboutit.
+    const vraiNow = Date.now();
+    jest.spyOn(Date, 'now').mockReturnValue(vraiNow + ATTENTE_APRES_ECHEC_MS + 1000);
     await expect(teamAPI.listTeams()).resolves.toEqual({ teams: [] });
     expect(serveur.appelsA('POST /auth/refresh')).toHaveLength(2);
     expect(localStorage.getItem('accessToken')).toBe(neuf);
@@ -214,5 +227,49 @@ describe('outils', () => {
     expect(jetonExpireBientot(fauxJeton(60), 0)).toBe(false);
     expect(jetonExpireBientot('pas-un-jwt')).toBe(false);
     expect(jetonExpireBientot(null)).toBe(false);
+  });
+});
+
+describe('pas de rafale ni de boucle', () => {
+  test('/auth/refresh en panne : un seul appel pendant l\'attente après échec, puis nouvel essai', async () => {
+    poserSession(fauxJeton(-60));
+    serveur.routes['POST /auth/refresh'] = () => ({ status: 503, data: {} });
+
+    for (let i = 0; i < 6; i++) {
+      await expect(assurerJetonFrais()).resolves.toBe('echec-passager');
+    }
+    await Promise.allSettled([teamAPI.listTeams(), teamAPI.getStats(), teamAPI.listTeams()]);
+    expect(serveur.appelsA('POST /auth/refresh')).toHaveLength(1);
+    expect(localStorage.getItem('refreshToken')).toBe('rt-1');
+
+    const vraiNow = Date.now();
+    jest.spyOn(Date, 'now').mockReturnValue(vraiNow + ATTENTE_APRES_ECHEC_MS + 1000);
+    await expect(assurerJetonFrais()).resolves.toBe('echec-passager');
+    expect(serveur.appelsA('POST /auth/refresh')).toHaveLength(2);
+  });
+
+  test('appareil en avance de 25 h : le décalage est mesuré, le jeton neuf est tenu pour frais', async () => {
+    const vraiNow = Date.now();
+    const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    // Jeton tel que l'émet Cognito : iat et exp à l'heure du serveur.
+    const neuf = `${b64({ alg: 'RS256' })}.${b64({
+      sub: 'u',
+      iat: Math.floor(vraiNow / 1000),
+      exp: Math.floor(vraiNow / 1000) + 86400,
+    })}.sig`;
+    poserSession(neuf);
+    serveur.routes['POST /auth/refresh'] = () => ({ status: 200, data: { accessToken: neuf, idToken: 'i' } });
+
+    const horloge = jest.spyOn(Date, 'now').mockReturnValue(vraiNow + 25 * 3600e3);
+    expect(maintenantServeur()).toBe(vraiNow + 25 * 3600e3);
+    await expect(assurerJetonFrais()).resolves.toBe('renouvele');
+
+    // Bien après la garde de 30 s, le jeton n'est plus vu comme expiré.
+    horloge.mockReturnValue(vraiNow + 25 * 3600e3 + 10 * 60e3);
+    for (let i = 0; i < 5; i++) {
+      await expect(assurerJetonFrais()).resolves.toBe('frais');
+    }
+    expect(serveur.appelsA('POST /auth/refresh')).toHaveLength(1);
+    expect(Math.abs(maintenantServeur() - (vraiNow + 10 * 60e3))).toBeLessThan(5000);
   });
 });

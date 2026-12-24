@@ -10,11 +10,10 @@ import {
   ecouterSession,
   effacerJetons,
   enregistrerJetons,
-  expirationDuJeton,
+  delaiAvantRenouvellement,
   FRAICHEUR_MIN_MS,
   lireJetonAcces,
   lireJetonRafraichissement,
-  MARGE_RENOUVELLEMENT_MS,
   SessionExpiree,
 } from '../services/session';
 
@@ -113,10 +112,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return;
       }
       enCours = true;
+      let etat: Awaited<ReturnType<typeof assurerJetonFrais>> | null = null;
       try {
         // Jeton d'accès expiré ou proche de l'expiration : on le renouvelle
         // AVANT /auth/me. Un refus explicite efface la session.
-        const etat = await assurerJetonFrais();
+        etat = await assurerJetonFrais();
         if (etat === 'expiree' || !sessionPresente()) {
           finir();
           return;
@@ -136,10 +136,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           finir();
           return;
         }
-        // 401 lisible malgré un jeton renouvelé (compte absent de la base,
-        // par exemple) : inutile d'insister. Les jetons restent : seul un
-        // refus explicite de /auth/refresh les efface.
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
+        // 401 lisible alors que le jeton a pu être renouvelé (compte absent de
+        // la base, par exemple) : inutile d'insister. Les jetons restent :
+        // seul un refus explicite de /auth/refresh les efface.
+        // Si le renouvellement a échoué pour une raison passagère, ce 401 ne
+        // dit rien du compte : on réessaie comme pour une erreur réseau.
+        const renouvellementPassager =
+          etat === 'echec-passager' || (error as any)?.renouvellementPassager === true;
+        if (axios.isAxiosError(error) && error.response?.status === 401 && !renouvellementPassager) {
           finir();
           return;
         }
@@ -187,21 +191,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     let minuterie: ReturnType<typeof setTimeout> | undefined;
     let arrete = false;
 
-    const planifier = (delaiMin = 0) => {
+    // Jamais moins de FRAICHEUR_MIN_MS entre deux vérifications planifiées :
+    // même si le jeton paraît toujours expiré (horloge faussée), pas de boucle.
+    const planifier = (delaiMin = FRAICHEUR_MIN_MS) => {
       if (minuterie) clearTimeout(minuterie);
       if (arrete) return;
-      const exp = expirationDuJeton(lireJetonAcces());
-      if (exp === null) return;
-      const delai = Math.max(exp - MARGE_RENOUVELLEMENT_MS - Date.now(), delaiMin);
-      minuterie = setTimeout(verifier, delaiMinuterie(delai));
+      const reste = delaiAvantRenouvellement(lireJetonAcces());
+      if (reste === null) return;
+      minuterie = setTimeout(verifier, delaiMinuterie(Math.max(reste, delaiMin)));
     };
 
     const verifier = async () => {
       if (arrete) return;
       const etat = await assurerJetonFrais();
       if (etat === 'expiree' || etat === 'sans-session') return;
-      // Après un échec passager, on réessaie dans 30 s, pas en boucle.
-      planifier(etat === 'echec-passager' ? RELANCE_APRES_ECHEC_MS : 0);
+      // Après un échec passager, on réessaie dans 30 s.
+      planifier(etat === 'echec-passager' ? RELANCE_APRES_ECHEC_MS : FRAICHEUR_MIN_MS);
     };
 
     const siVisible = () => {
@@ -215,7 +220,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     document.addEventListener('visibilitychange', siVisible);
     window.addEventListener('online', siVisible);
     window.addEventListener('pageshow', siVisible);
-    planifier();
+    // Premier passage : si le jeton est déjà dans sa marge, on vérifie tout de suite.
+    planifier(0);
 
     return () => {
       arrete = true;
