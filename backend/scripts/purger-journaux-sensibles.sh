@@ -7,7 +7,8 @@
 # Usage :
 #   scripts/purger-journaux-sensibles.sh <prod|test> --avant AAAA-MM-JJ[THH:MM:SSZ] [--appliquer] [--sans-comptes]
 #
-# Trois étapes, par groupe /aws/lambda/rallye-hiver-backend-<env>-<fonction> :
+# Trois étapes, par groupe /aws/lambda/rallye-hiver-backend-prod-<fonction>
+# (en test : /aws/lambda/rallye-hiver-backend-test-test-<fonction>) :
 #   1. Comptes (LECTURE SEULE) : nombre d'événements contenant « password »
 #      ou « Bearer » avant la date. Seuls des nombres sont affichés, jamais
 #      de contenu. --sans-comptes saute cette étape (lente sur l'authorizer).
@@ -57,8 +58,12 @@ while [ $# -gt 0 ]; do
 done
 
 case "$ENV_CIBLE" in
-  prod) PROFIL="${AWS_PROFILE_PROD:-rallye}" ;;
-  test) PROFIL="${AWS_PROFILE_TEST:-rallye-test}" ;;
+  # Groupes /aws/lambda/<service>-<stage>-<fonction> : en test, le service
+  # s'appelle rallye-hiver-backend-test et le stage test.
+  prod) PROFIL="${AWS_PROFILE_PROD:-rallye}"
+        PREFIXE="/aws/lambda/rallye-hiver-backend-prod-" ;;
+  test) PROFIL="${AWS_PROFILE_TEST:-rallye-test}"
+        PREFIXE="/aws/lambda/rallye-hiver-backend-test-test-" ;;
   *) usage ;;
 esac
 [ -n "$AVANT" ] || usage
@@ -70,7 +75,6 @@ elif AVANT_S=$(date -j -u -f "%Y-%m-%d %H:%M:%S" "$AVANT 00:00:00" +%s 2>/dev/nu
 else echo "Date illisible : $AVANT" >&2; exit 2; fi
 AVANT_MS=$((AVANT_S * 1000))
 
-PREFIXE="/aws/lambda/rallye-hiver-backend-${ENV_CIBLE}-"
 AWS=(aws --profile "$PROFIL" --region "$REGION")
 
 "${AWS[@]}" sts get-caller-identity >/dev/null \
