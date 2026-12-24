@@ -1,5 +1,14 @@
 import axios from 'axios';
-import { oublierThemeMemorise } from '../editions';
+import {
+  assurerJetonFrais,
+  effacerJetons,
+  jetonExpireBientot,
+  lireJetonAcces,
+  lireJetonRafraichissement,
+  rafraichirSession,
+  SessionExpiree,
+  signalerSessionExpiree,
+} from './session';
 import {
   User,
   Team,
@@ -33,103 +42,101 @@ export const api = axios.create({
   },
 });
 
-// Add token to requests
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('accessToken');
+// Routes d'authentification publiques : jamais de renouvellement de jeton ni
+// de rejeu pour elles (un 401 de /auth/login veut dire « mauvais mot de passe »).
+const ROUTES_SANS_RENOUVELLEMENT = [
+  '/auth/login',
+  '/auth/signup',
+  '/auth/refresh',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+];
+
+function estRouteSansRenouvellement(url?: string): boolean {
+  if (!url) return false;
+  const chemin = url.startsWith(API_URL) ? url.slice(API_URL.length) : url;
+  return ROUTES_SANS_RENOUVELLEMENT.includes(chemin.split('?')[0]);
+}
+
+function jetonEnvoye(config: any): string | null {
+  const entete = config?.headers?.Authorization ?? config?.headers?.authorization;
+  if (typeof entete !== 'string') return null;
+  return entete.replace(/^Bearer /i, '') || null;
+}
+
+// Avant chaque requête : si le jeton d'accès est expiré ou proche de
+// l'expiration, on le renouvelle d'abord (un seul renouvellement partagé). En
+// cas d'échec passager, la requête part avec le jeton actuel.
+api.interceptors.request.use(async (config) => {
+  if (!estRouteSansRenouvellement(config.url)) {
+    await assurerJetonFrais();
+  }
+  const token = lireJetonAcces();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
-// Response interceptor - Handle 401 and refresh token
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value: string | null) => void;
-  reject: (reason?: any) => void;
-}> = [];
-
-const processQueue = (error: any, token: string | null = null) => {
-  failedQueue.forEach(prom => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-
-  failedQueue = [];
-};
-
+// Après un refus d'authentification : renouvellement unique puis rejeu, une
+// seule fois par requête. On ne déconnecte jamais sur une erreur passagère :
+// seule une réponse explicite de /auth/refresh (jeton de rafraîchissement
+// refusé) efface la session, dans rafraichirSession.
+//
+// Tant que la réponse 401 de l'autorisateur API Gateway n'a pas d'en-têtes
+// CORS, le navigateur la présente comme une erreur réseau sans réponse. On
+// traite donc aussi comme un 401 une erreur sans réponse dont le jeton envoyé
+// est expiré d'après son `exp`.
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-
-    // If error is not 401 or request already retried, reject
-    if (error.response?.status !== 401 || originalRequest._retry) {
+    if (!originalRequest || originalRequest._retry || estRouteSansRenouvellement(originalRequest.url)) {
       return Promise.reject(error);
     }
 
-    // If already refreshing, queue this request
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        failedQueue.push({ resolve, reject });
-      }).then(token => {
-        originalRequest.headers.Authorization = `Bearer ${token}`;
-        return api(originalRequest);
-      }).catch(err => {
-        return Promise.reject(err);
-      });
+    const envoye = jetonEnvoye(originalRequest);
+    const refusAuth =
+      error.response?.status === 401 ||
+      (!error.response &&
+        !axios.isCancel(error) &&
+        error.code !== 'ECONNABORTED' &&
+        !!envoye &&
+        jetonExpireBientot(envoye, 0));
+    if (!refusAuth) {
+      return Promise.reject(error);
+    }
+
+    // Sans jeton de rafraîchissement, rien à renouveler : un jeton d'accès
+    // refusé sans moyen de le remplacer termine la session.
+    if (!lireJetonRafraichissement()) {
+      if (envoye && lireJetonAcces() === envoye) {
+        effacerJetons();
+        signalerSessionExpiree();
+      }
+      return Promise.reject(error);
     }
 
     originalRequest._retry = true;
-    isRefreshing = true;
 
-    const refreshToken = localStorage.getItem('refreshToken');
+    // Un autre appel a déjà renouvelé le jeton depuis l'envoi : on rejoue avec.
+    const actuel = lireJetonAcces();
+    let nouveau: string | null =
+      actuel && actuel !== envoye && !jetonExpireBientot(actuel, 0) ? actuel : null;
 
-    if (!refreshToken) {
-      // No refresh token - logout user
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('idToken');
-      oublierThemeMemorise(); // la mémoire du thème suit les jetons
-      window.location.href = '/'; // Redirect to login
-      return Promise.reject(error);
+    if (!nouveau) {
+      try {
+        nouveau = await rafraichirSession();
+      } catch (refreshError) {
+        // SessionExpiree : la session est déjà effacée et l'AuthProvider
+        // prévenu. Échec passager : la session est gardée, la requête échoue.
+        return Promise.reject(refreshError instanceof SessionExpiree ? refreshError : error);
+      }
     }
 
-    try {
-      // Call refresh endpoint directly (don't use api instance to avoid circular calls)
-      const response = await axios.post(`${API_URL}/auth/refresh`, {
-        refreshToken,
-      });
-
-      const { accessToken, idToken } = response.data;
-
-      // Update tokens in localStorage
-      localStorage.setItem('accessToken', accessToken);
-      localStorage.setItem('idToken', idToken);
-
-      // Update authorization header
-      api.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
-      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-
-      // Process queued requests
-      processQueue(null, accessToken);
-
-      return api(originalRequest);
-    } catch (refreshError) {
-      // Refresh failed - logout user
-      processQueue(refreshError, null);
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-      localStorage.removeItem('idToken');
-      oublierThemeMemorise(); // la mémoire du thème suit les jetons
-      window.location.href = '/'; // Redirect to login
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
+    originalRequest.headers = originalRequest.headers || {};
+    originalRequest.headers.Authorization = `Bearer ${nouveau}`;
+    return api(originalRequest);
   }
 );
 
@@ -160,10 +167,8 @@ export const authAPI = {
     return response.data;
   },
 
-  refresh: async (refreshToken: string) => {
-    const response = await axios.post(`${API_URL}/auth/refresh`, { refreshToken });
-    return response.data;
-  },
+  /** Renouvelle le jeton d'accès (renouvellement unique partagé, voir session.ts). */
+  refresh: () => rafraichirSession(),
 };
 
 // User API
