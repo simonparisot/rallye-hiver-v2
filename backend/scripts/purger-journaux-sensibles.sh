@@ -73,6 +73,9 @@ AVANT_MS=$((AVANT_S * 1000))
 PREFIXE="/aws/lambda/rallye-hiver-backend-${ENV_CIBLE}-"
 AWS=(aws --profile "$PROFIL" --region "$REGION")
 
+"${AWS[@]}" sts get-caller-identity >/dev/null \
+  || { echo "Session AWS invalide : aws sso login --profile $PROFIL" >&2; exit 1; }
+
 echo "Environnement : $ENV_CIBLE (profil $PROFIL)"
 echo "Avant        : $AVANT ($AVANT_MS ms)"
 if [ "$APPLIQUER" -eq 1 ]; then echo "Mode         : APPLICATION (suppression + rétention)"; else echo "Mode         : à blanc (rien n'est écrit)"; fi
@@ -83,9 +86,13 @@ GROUPES_RETENTION=$("${AWS[@]}" logs describe-log-groups --log-group-name-prefix
 GROUPES_EXISTANTS=$(cut -f1 <<<"$GROUPES_RETENTION")
 
 compter() { # groupe motif -> nombre d'événements (aucun contenu affiché)
-  "${AWS[@]}" logs filter-log-events --log-group-name "$1" \
+  # La CLI pagine et applique --query page par page : on additionne.
+  # Un échec (session SSO expirée…) arrête tout plutôt que d'afficher un faux zéro.
+  local pages
+  pages=$("${AWS[@]}" logs filter-log-events --log-group-name "$1" \
     --start-time 0 --end-time "$AVANT_MS" --filter-pattern "$2" \
-    --query 'length(events)' --output text 2>/dev/null || echo "?"
+    --query 'length(events)' --output text) || { echo "Échec de filter-log-events sur $1, arrêt." >&2; return 1; }
+  awk '{ s += $1 } END { print s + 0 }' <<<"$pages"
 }
 
 printf '%-32s %10s %10s %8s\n' "Fonction" "password" "Bearer" "flux<date"
@@ -99,13 +106,14 @@ for f in "${FONCTIONS_CONCERNEES[@]}"; do
 
   n_pwd="-"; n_bearer="-"
   if [ "$COMPTES" -eq 1 ]; then
-    n_pwd=$(compter "$groupe" '"password"')
-    n_bearer=$(compter "$groupe" '"Bearer"')
+    n_pwd=$(compter "$groupe" '"password"') || exit 1
+    n_bearer=$(compter "$groupe" '"Bearer"') || exit 1
   fi
 
-  flux=$("${AWS[@]}" logs describe-log-streams --log-group-name "$groupe" \
+  brut=$("${AWS[@]}" logs describe-log-streams --log-group-name "$groupe" \
     --query "logStreams[?(lastEventTimestamp || creationTime) < \`${AVANT_MS}\`].logStreamName" \
-    --output text | tr '\t' '\n' | grep -v '^None$' | grep -v '^$' || true)
+    --output text) || { echo "Échec de describe-log-streams sur $groupe, arrêt." >&2; exit 1; }
+  flux=$(tr '\t' '\n' <<<"$brut" | grep -v '^None$' | grep -v '^$' || true)
   n_flux=$(printf '%s' "$flux" | grep -c . || true)
   TOTAL_FLUX=$((TOTAL_FLUX + n_flux))
   printf '%-32s %10s %10s %8s\n' "$f" "$n_pwd" "$n_bearer" "$n_flux"
