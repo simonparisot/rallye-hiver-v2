@@ -15,6 +15,7 @@ import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
 import { OIE_TEAM_STATE_TABLE } from '../../oie/store';
 import { resetHandler as resetOie } from '../../oie/admin/teams';
+import { resumeErreur } from '../../../utils/journal';
 
 /** Plus grand lot accepté par BatchWriteItem. */
 export const TAILLE_LOT = 25;
@@ -144,7 +145,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         : `${team.teamName} était déjà au départ.`,
     });
   } catch (err: any) {
-    console.error('Error resetting a team:', err);
+    console.error('Error resetting a team:', resumeErreur(err));
     return error(
       err.message || 'Impossible de réinitialiser l\'équipe',
       err.message === 'Admin access required' ? 403 : 500

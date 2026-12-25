@@ -2,6 +2,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getEnigmaById } from '../../utils/dynamodb';
 import { success, error } from '../../utils/response';
 import { phasePourUtilisateur, intrigueOuverte, estPreliminaire } from '../../utils/gamePhase';
+import { resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -35,7 +36,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       enigma: sanitizedEnigma,
     });
   } catch (err: any) {
-    console.error('Error getting enigma:', err);
+    console.error('Error getting enigma:', resumeErreur(err));
     return error(err.message || 'Failed to get enigma');
   }
 };

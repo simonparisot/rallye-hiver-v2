@@ -21,6 +21,7 @@ import {
   ModelCaller,
 } from '../../services/hintSelector';
 import { EnigmaHint } from '../../types';
+import { resumeErreur } from '../../utils/journal';
 
 /**
  * Demande d'indice par une équipe.
@@ -303,7 +304,7 @@ export const handler = async (
         502
       );
     }
-    console.error('Error requesting hint:', err);
+    console.error('Error requesting hint:', resumeErreur(err));
     return error(err.message || 'Failed to request hint');
   } finally {
     if (cleVerrou) leverVerrou(cleVerrou);

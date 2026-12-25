@@ -3,6 +3,7 @@ import { getTeamById, getAllTeamProgress, getEnigmaById, getAllEnigmasForAdmin }
 import { idsPreliminaires, sansPreliminaires } from '../../../utils/gamePhase';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * Admin get team progress endpoint
@@ -55,7 +56,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       progress: enhancedProgress,
     });
   } catch (err: any) {
-    console.error('Admin get team progress error:', err);
+    console.error('Admin get team progress error:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

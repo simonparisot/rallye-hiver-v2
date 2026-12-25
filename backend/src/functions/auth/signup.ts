@@ -3,9 +3,10 @@ import { v4 as uuidv4 } from 'uuid';
 import { signUp } from '../../utils/cognito';
 import { createUser } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Signup event:', JSON.stringify(event, null, 2));
+  console.log('Signup', resumeRequete(event));
 
   try {
     const body = JSON.parse(event.body || '{}');
@@ -49,7 +50,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       },
     }, 201);
   } catch (error: any) {
-    console.error('Signup error:', error);
+    console.error('Signup error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to create user', 500);
   }
 };

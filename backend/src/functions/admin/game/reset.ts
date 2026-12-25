@@ -3,6 +3,7 @@ import { resetGame } from '../../../utils/dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
 import { etatJeuAdmin } from './status';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * POST /admin/game/reset — { launchAt? }
@@ -51,7 +52,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       ...etatJeuAdmin(statut),
     });
   } catch (err: any) {
-    console.error('Reset game error:', err);
+    console.error('Reset game error:', resumeErreur(err));
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);
     }

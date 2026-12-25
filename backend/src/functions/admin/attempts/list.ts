@@ -5,6 +5,7 @@ import { getTestTeamIds, excludeTestTeamRows } from '../../../utils/testTeams';
 import { ScanCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * Admin list attempts endpoint with filtering
@@ -175,7 +176,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       },
     });
   } catch (err: any) {
-    console.error('Admin list attempts error:', err);
+    console.error('Admin list attempts error:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

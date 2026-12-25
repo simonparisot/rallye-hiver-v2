@@ -1,9 +1,10 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getTeamById, updateTeam } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Reject request event:', JSON.stringify(event, null, 2));
+  console.log('Reject request', resumeRequete(event));
 
   try {
     const requesterId = event.requestContext?.authorizer?.userId;
@@ -44,7 +45,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       message: 'User rejected',
     });
   } catch (error: any) {
-    console.error('Reject request error:', error);
+    console.error('Reject request error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to reject request', 500);
   }
 };

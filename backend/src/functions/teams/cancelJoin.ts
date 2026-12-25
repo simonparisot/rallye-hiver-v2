@@ -2,9 +2,10 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getUserById, getTeamById, updateTeam } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
 import { resoudreEquipeDuCompte } from '../../utils/equipeDuCompte';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Cancel join request event:', JSON.stringify(event, null, 2));
+  console.log('Cancel join request', resumeRequete(event));
 
   try {
     const userId = event.requestContext?.authorizer?.userId;
@@ -59,7 +60,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       message: 'Join request cancelled',
     });
   } catch (error: any) {
-    console.error('Cancel join request error:', error);
+    console.error('Cancel join request error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to cancel join request', 500);
   }
 };

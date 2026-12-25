@@ -4,6 +4,7 @@ import { OieAccessError, requirePlayer } from './context';
 import { parisDay } from './rules';
 import { getBoard, getTeamState } from './store';
 import { buildBoardView } from './view';
+import { resumeErreur } from '../../utils/journal';
 
 /**
  * GET /oie
@@ -29,7 +30,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     if (err instanceof OieAccessError) {
       return error(err.message, err.statusCode);
     }
-    console.error('Error loading the oie board:', err);
+    console.error('Error loading the oie board:', resumeErreur(err));
     return error(err.message || 'Impossible de charger le plateau');
   }
 };

@@ -2,6 +2,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { deleteParcours, getParcoursById } from '../../utils/dynamodb';
 import { requireAdmin } from '../../utils/adminAuth';
 import { success, error } from '../../utils/response';
+import { resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -31,7 +32,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       message: 'Parcours deleted successfully',
     });
   } catch (err: any) {
-    console.error('Error deleting parcours:', err);
+    console.error('Error deleting parcours:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

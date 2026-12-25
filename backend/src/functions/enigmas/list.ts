@@ -2,6 +2,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { getAllEnigmas } from '../../utils/dynamodb';
 import { success, error } from '../../utils/response';
 import { phasePourUtilisateur, intrigueOuverte, estPreliminaire } from '../../utils/gamePhase';
+import { resumeErreur } from '../../utils/journal';
 
 /**
  * GET /enigmas — les intrigues publiées ouvertes dans la phase de l'appelant :
@@ -40,7 +41,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       phase,
     });
   } catch (err: any) {
-    console.error('Error listing enigmas:', err);
+    console.error('Error listing enigmas:', resumeErreur(err));
     return error(err.message || 'Failed to list enigmas');
   }
 };

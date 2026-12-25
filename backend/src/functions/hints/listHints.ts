@@ -9,6 +9,7 @@ import { success, error } from '../../utils/response';
 import { ordonnerIndices } from './requestHint';
 import { indicesOuverts } from '../../utils/hintAvailability';
 import { lireEtatJeu, phasePourEquipe, intrigueOuverte, estPreliminaire } from '../../utils/gamePhase';
+import { resumeErreur } from '../../utils/journal';
 
 /**
  * Demandes d'indice de l'équipe sur une énigme, avec leur statut.
@@ -114,7 +115,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       totalPointsCharged: obtenus.reduce((somme: number, h: any) => somme + (h.pointsCharged || 0), 0),
     });
   } catch (err: any) {
-    console.error('Error listing hints:', err);
+    console.error('Error listing hints:', resumeErreur(err));
     return error(err.message || 'Failed to list hints');
   }
 };

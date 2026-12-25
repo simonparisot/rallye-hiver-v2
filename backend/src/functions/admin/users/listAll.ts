@@ -5,6 +5,7 @@ import { isTestTeam, excludeTestTeams, excludeTestTeamRows } from '../../../util
 import { ScanCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * Admin list all users endpoint
@@ -134,7 +135,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       count: enrichedUsers.length,
     });
   } catch (err: any) {
-    console.error('Admin list all users error:', err);
+    console.error('Admin list all users error:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

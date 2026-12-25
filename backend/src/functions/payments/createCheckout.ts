@@ -2,13 +2,14 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import Stripe from 'stripe';
 import { getTeamById } from '../../utils/dynamodb';
 import { successResponse, errorResponse } from '../../utils/response';
+import { resumeRequete, resumeErreur } from '../../utils/journal';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
   apiVersion: '2024-12-18.acacia',
 });
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  console.log('Create checkout event:', JSON.stringify(event, null, 2));
+  console.log('Create checkout', resumeRequete(event));
 
   try {
     const userId = event.requestContext?.authorizer?.userId;
@@ -68,7 +69,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       checkoutUrl: session.url,
     });
   } catch (error: any) {
-    console.error('Create checkout error:', error);
+    console.error('Create checkout error:', resumeErreur(error));
     return errorResponse(error.message || 'Failed to create checkout session', 500);
   }
 };

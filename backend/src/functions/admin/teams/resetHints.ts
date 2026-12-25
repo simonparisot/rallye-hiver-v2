@@ -8,6 +8,7 @@ import {
 } from '../../../utils/dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * Rend ses indices à une équipe.
@@ -94,7 +95,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         : `${team.teamName} n'avait aucun indice à rendre.`,
     });
   } catch (err: any) {
-    console.error('Error resetting team hints:', err);
+    console.error('Error resetting team hints:', resumeErreur(err));
     return error(
       err.message || 'Impossible de réinitialiser les indices',
       err.message === 'Admin access required' ? 403 : 500

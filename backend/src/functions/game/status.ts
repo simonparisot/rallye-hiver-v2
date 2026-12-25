@@ -4,6 +4,7 @@ import { success, error } from '../../utils/response';
 import { getUserIdFromEvent } from '../../utils/auth';
 import { lireEtatJeu, phasePourEquipe, themeOfficielDebloque } from '../../utils/gamePhase';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
+import { resumeErreur } from '../../utils/journal';
 
 const COGNITO_USER_POOL_ID = process.env.COGNITO_USER_POOL_ID!;
 const COGNITO_CLIENT_ID = process.env.COGNITO_CLIENT_ID!;
@@ -32,7 +33,7 @@ async function utilisateurFacultatif(event: APIGatewayProxyEvent): Promise<strin
     const user = await getUserByCognitoSub(payload.sub as string);
     return user?.userId;
   } catch (jwtErr) {
-    console.log('JWT verification failed (continuing as unauthenticated):', jwtErr);
+    console.log('JWT verification failed (continuing as unauthenticated):', resumeErreur(jwtErr));
     return undefined;
   }
 }
@@ -62,7 +63,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       } catch (userCheckErr) {
         // L'équipe est illisible : on répond comme à un visiteur plutôt
         // que de casser une route publique.
-        console.warn('Failed to read user team for game status:', userCheckErr);
+        console.warn('Failed to read user team for game status:', resumeErreur(userCheckErr));
       }
     }
 
@@ -77,7 +78,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       themeOfficiel: themeOfficielDebloque(phase, team),
     });
   } catch (err: any) {
-    console.error('Get game status error:', err);
+    console.error('Get game status error:', resumeErreur(err));
     return error(err.message || 'Failed to get game status', 500);
   }
 };

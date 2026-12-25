@@ -3,6 +3,7 @@ import { success, error } from '../../utils/response';
 import { OieAccessError, requirePlayer } from './context';
 import { findSquare, parisDay, squareHasHint } from './rules';
 import { OieConflictError, getBoard, getTeamState, logEvent, putTeamState } from './store';
+import { resumeErreur } from '../../utils/journal';
 
 /**
  * POST /oie/prompter
@@ -61,7 +62,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     if (err instanceof OieConflictError) {
       return error(err.message, 409);
     }
-    console.error('Error asking the oie prompter:', err);
+    console.error('Error asking the oie prompter:', resumeErreur(err));
     return error(err.message || 'Impossible de joindre le souffleur');
   }
 };

@@ -3,6 +3,7 @@ import { getPasswordAttemptsByEnigma } from '../../utils/dynamodb';
 import { getTestTeamIds, excludeTestTeamRows } from '../../utils/testTeams';
 import { requireAdmin } from '../../utils/adminAuth';
 import { success, error } from '../../utils/response';
+import { resumeErreur } from '../../utils/journal';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -34,7 +35,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       count: attempts.length,
     });
   } catch (err: any) {
-    console.error('Error getting attempts by enigma:', err);
+    console.error('Error getting attempts by enigma:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

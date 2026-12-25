@@ -6,6 +6,7 @@ import { excludeTestTeams } from '../../../utils/testTeams';
 import { QueryCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * Admin list teams endpoint
@@ -97,7 +98,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       count: teamsWithProgress.length,
     });
   } catch (err: any) {
-    console.error('Admin list teams error:', err);
+    console.error('Admin list teams error:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

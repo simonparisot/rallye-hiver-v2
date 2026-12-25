@@ -3,6 +3,7 @@ import { getGameStatus, startGame } from '../../../utils/dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
 import { etatJeuAdmin } from './status';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * POST /admin/game/start — lance le jeu maintenant, sans attendre l'heure de
@@ -34,7 +35,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       ...etatJeuAdmin(updatedStatus),
     });
   } catch (err: any) {
-    console.error('Start game error:', err);
+    console.error('Start game error:', resumeErreur(err));
 
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);

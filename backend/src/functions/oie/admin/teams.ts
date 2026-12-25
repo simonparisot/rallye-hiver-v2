@@ -4,6 +4,7 @@ import { success, error } from '../../../utils/response';
 import { bonusRolls, initialTeamState, parisDay, rollsRemaining, teamStatus } from '../rules';
 import { getAllTeamStates, getBoard, getTeamState, logEvent, putTeamState } from '../store';
 import { getTeamNames } from '../view';
+import { resumeErreur } from '../../../utils/journal';
 
 /**
  * GET /admin/oie/teams
@@ -45,7 +46,7 @@ export const listHandler = async (event: APIGatewayProxyEvent): Promise<APIGatew
 
     return success({ teams, count: teams.length, rollsPerDay: board.rollsPerDay, today });
   } catch (err: any) {
-    console.error('Error listing the oie team states:', err);
+    console.error('Error listing the oie team states:', resumeErreur(err));
     return error(err.message || 'Impossible de charger les équipes', err.message === 'Admin access required' ? 403 : 500);
   }
 };
@@ -89,7 +90,7 @@ export const resetHandler = async (event: APIGatewayProxyEvent): Promise<APIGate
 
     return success({ teamId, teamName, message: 'Équipe remise à zéro' });
   } catch (err: any) {
-    console.error('Error resetting an oie team state:', err);
+    console.error('Error resetting an oie team state:', resumeErreur(err));
     return error(err.message || 'Impossible de remettre l\'équipe à zéro', err.message === 'Admin access required' ? 403 : 500);
   }
 };

@@ -3,6 +3,7 @@ import { getGameStatus } from '../../../utils/dynamodb';
 import { requireAdmin } from '../../../utils/adminAuth';
 import { success, error } from '../../../utils/response';
 import { calculerPhase, dateLancement, DATE_LANCEMENT_PAR_DEFAUT } from '../../../utils/gamePhase';
+import { resumeErreur } from '../../../utils/journal';
 
 /** Ce que l'administration voit de l'état du jeu, à partir de l'item de statut. */
 export function etatJeuAdmin(statut: any, maintenant: Date = new Date()) {
@@ -37,7 +38,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     return success(etatJeuAdmin(await getGameStatus()));
   } catch (err: any) {
-    console.error('Admin game status error:', err);
+    console.error('Admin game status error:', resumeErreur(err));
     if (err.message === 'Admin access required') {
       return error('Admin access required', 403);
     }

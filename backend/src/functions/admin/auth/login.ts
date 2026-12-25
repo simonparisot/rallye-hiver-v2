@@ -5,6 +5,7 @@ import {
 } from '@aws-sdk/client-cognito-identity-provider';
 import { getUserByEmail } from '../../../utils/dynamodb';
 import { success, error } from '../../../utils/response';
+import { resumeErreur } from '../../../utils/journal';
 
 const cognito = new CognitoIdentityProviderClient({
   region: process.env.COGNITO_REGION || 'eu-west-1',
@@ -64,7 +65,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       },
     });
   } catch (err: any) {
-    console.error('Admin login error:', err);
+    console.error('Admin login error:', resumeErreur(err));
 
     if (err.name === 'NotAuthorizedException') {
       return error('Invalid email or password', 401);

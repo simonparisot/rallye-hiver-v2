@@ -1,6 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { CognitoIdentityProviderClient, InitiateAuthCommand } from '@aws-sdk/client-cognito-identity-provider';
 import { success, error } from '../../utils/response';
+import { resumeErreur } from '../../utils/journal';
 
 const cognitoClient = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION || 'eu-west-1' });
 const USER_POOL_CLIENT_ID = process.env.COGNITO_CLIENT_ID || '';
@@ -40,7 +41,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       expiresIn: response.AuthenticationResult.ExpiresIn,
     });
   } catch (err: any) {
-    console.error('Refresh token error:', err);
+    console.error('Refresh token error:', resumeErreur(err));
 
     if (err.name === 'NotAuthorizedException') {
       return error('Invalid or expired refresh token', 401);
